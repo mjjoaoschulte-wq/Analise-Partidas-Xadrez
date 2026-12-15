@@ -46,6 +46,22 @@ input::placeholder{color:#8d8a85}
 .iconbtn:hover{background:#524e48}
 .iconbtn svg{width:18px;height:18px;fill:currentColor}
 #dlMsg{color:var(--muted);font-size:14px}
+/* celular: topo mais baixo (3 linhas em vez de 5), mesmo visual */
+@media (max-width:600px){
+  .topbar{padding:6px 8px;gap:6px}
+  .brand{flex:1;font-size:16px;margin-right:0}
+  .brand img{width:26px;height:26px}
+  #aiBtn{padding:6px 10px}
+  #aiBtn .long{display:none}
+  .dl{order:2;flex-basis:100%;gap:6px}
+  .dl .seg{flex:none}
+  .dl .seg span{padding:6px 9px}
+  #user{flex:1 1 110px;min-width:0;width:0}
+  #qty{flex:1 1 40%;min-width:0}
+  #dlBtn{flex:1 1 40%;padding:8px 10px}
+  #dlMsg:empty{display:none}
+  #dlMsg{flex-basis:100%}
+}
 
 /* ---------- grade principal ---------- */
 main{max-width:1600px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:auto minmax(340px,1fr);gap:20px;align-items:start}
@@ -72,7 +88,7 @@ main{max-width:1600px;margin:16px auto;padding:0 16px;display:grid;grid-template
 .evalbar .w{position:absolute;left:0;right:0;bottom:0;background:#fff;transition:height .35s ease}
 .evalbar .lbl{position:absolute;left:0;right:0;font-size:10px;font-weight:700;text-align:center;z-index:1}
 .evalbar .lbl.b{bottom:4px;color:#333} .evalbar .lbl.t{top:4px;color:#eee}
-.board{position:relative;flex:none;width:var(--bs,480px);height:var(--bs,480px);border-radius:4px;overflow:hidden;user-select:none;box-shadow:0 4px 18px rgba(0,0,0,.35);max-width:100%}
+.board{position:relative;flex:none;touch-action:pan-y;width:var(--bs,480px);height:var(--bs,480px);border-radius:4px;overflow:hidden;user-select:none;box-shadow:0 4px 18px rgba(0,0,0,.35);max-width:100%}
 .sqs{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)}
 .sq{position:relative}
 .sq.l{background:var(--light)} .sq.d{background:var(--dark)}
@@ -90,11 +106,21 @@ main{max-width:1600px;margin:16px auto;padding:0 16px;display:grid;grid-template
 @media (prefers-reduced-motion:reduce){.pc,.evalbar .w{transition:none!important}}
 
 /* ---------- controles ---------- */
-.ctrl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.ctrl{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.ctrl .iconbtn[aria-pressed=true]{background:var(--green);color:#16210d}
 .ctrl .iconbtn{justify-content:center;padding:8px;height:42px}
 .ctrl svg{width:22px;height:22px}
 #posInfo{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;background:var(--panel2);border-radius:8px;font-size:14px;flex-wrap:wrap}
 #posInfo .ic{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12px;flex:none}
+#coachBox{margin-top:8px;background:#2b3324;border:1px solid #4e6b34;border-radius:8px;padding:9px 12px;font-size:15px;line-height:1.55}
+#coachBox[hidden]{display:none}
+@media (max-width:900px){#coachBox{height:124px;overflow:auto}}
+#coachBox .hd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#a6d27a;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+#coachBox .hd .sp{margin-left:auto;display:flex;gap:6px;text-transform:none;letter-spacing:0}
+#coachBox .hd button{font:inherit;font-weight:600;color:var(--ink);background:#45423d;border:0;border-radius:6px;padding:3px 9px;cursor:pointer}
+#coachBox .hd button[aria-pressed=true]{background:var(--green);color:#16210d}
+#coachBox p{margin:0}
+#coachBox .ai{margin-top:6px;padding-top:6px;border-top:1px solid #4e6b34}
 #varBar{display:none;background:#2c3a4d;border:1px solid #4d6a92;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px;line-height:1.9}
 #varBar.on{display:block}
 #varBar .vm{font:inherit;color:#e6efff;background:none;border:0;cursor:pointer;padding:1px 4px;border-radius:4px}
@@ -222,7 +248,7 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
     </div>
     <button class="iconbtn" id="aiBtn" type="button" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1c.5.4 1.1.7 1.7 1l.4 2.7h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
-      Configurar IA</button>
+      <span class="long">Configurar</span> IA</button>
   </div>
 </header>
 
@@ -240,12 +266,14 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
       <button class="iconbtn" id="bNext" aria-label="Próximo lance (seta para a direita)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5 7.2 6.4l5.6 5.6-5.6 5.6L8.6 19l7-7z"/></svg></button>
       <button class="iconbtn" id="bEnd" aria-label="Ir para o fim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM6 5l8.5 7L6 19z"/></svg></button>
       <button class="iconbtn" id="bFlip" aria-label="Girar o tabuleiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4V9h10V7H7zm10 8v3H7v2h10v3l4-4z"/></svg></button>
+      <button class="iconbtn" id="bCoach" aria-pressed="false" aria-label="Comentarista: comenta cada lance" title="Comentarista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 5v2h10V8zm0 4v2h7v-2z"/></svg></button>
     </div>
   </section>
 
   <section id="right" class="panel" aria-label="Painel" tabindex="-1">
     <div class="coach">
     <div id="posInfo" aria-live="polite">Baixe suas partidas e escolha uma para começar.</div>
+      <div id="coachBox" hidden aria-live="polite"></div>
       <div id="varBar" aria-live="polite"></div>
       <div id="graphWrap" style="display:none">
         <svg id="graph" viewBox="0 0 400 96" preserveAspectRatio="none" role="img" aria-label="Gráfico da avaliação ao longo da partida. Clique para ir ao lance."></svg>
@@ -3987,13 +4015,13 @@ function reasonFor(g, ev, k){
   if(rep){
     const c = new Chess(g.fens[k]); const tgt = c.get(rep.slice(2,4));
     if(tgt && tgt.color === me && PVAL[tgt.type] >= 3)
-      return { type: "peca-solta", text: "deixou "+(tgt.type==="q"?"a ":"o ")+PNAME[tgt.type]+" de "+rep.slice(2,4)+" sem proteção suficiente", piece: tgt.type };
+      return { type: "peca-solta", text: "deixou "+(tgt.type==="q"||tgt.type==="r"?"a ":"o ")+PNAME[tgt.type]+" de "+rep.slice(2,4)+" sem proteção suficiente", piece: tgt.type };
   }
   const best = before && before.pv && before.pv[0];
   if(best){
     const c = new Chess(g.fens[k-1]); const tgt = c.get(best.slice(2,4));
     if(tgt && tgt.color === opp && PVAL[tgt.type] >= 3 && !(p.captured && PVAL[p.captured] >= PVAL[tgt.type]))
-      return { type: "captura-perdida", text: "deixou de capturar "+(tgt.type==="q"?"a ":"o ")+PNAME[tgt.type]+" em "+best.slice(2,4), piece: tgt.type };
+      return { type: "captura-perdida", text: "deixou de capturar "+(tgt.type==="q"||tgt.type==="r"?"a ":"o ")+PNAME[tgt.type]+" em "+best.slice(2,4), piece: tgt.type };
   }
   return { type: "posicional", text: "o lance piorou a posição sem perder material de imediato" };
 }
@@ -4238,7 +4266,7 @@ function setTab(id, focus){
 }
 
 /* ---------- abrir partida ---------- */
-function openGame(meta){
+function openGame(meta, restore){
   try{ S.g = loadGame(meta); }catch(e){ alert("Não consegui ler esta partida (PGN inválido)."); return; }
   S.anTok = (S.anTok || 0) + 1;
   S.ply = 0; S.flip = meta.color === "b"; S.vari = null; S.ev = null; S.an = null;
@@ -4253,7 +4281,8 @@ function openGame(meta){
   if(cached && cached.n === S.g.fens.length){ S.ev = cached.ev; S.evDepth = cached.d; finishAnalysis(true); }
   setTab("rep");
   if(!S.ev) analyze();
-  if(window.innerWidth <= 900) $("#left").scrollIntoView({ behavior: "smooth" });
+  LS.set("last", meta.id);
+  if(!restore && window.innerWidth <= 900) $("#left").scrollIntoView({ behavior: "smooth" });
 }
 
 /* ---------- tabuleiro ---------- */
@@ -4411,6 +4440,7 @@ function drawBoard(animate){
   scrollMoveIntoView();
   document.querySelectorAll("#text .mv.on").forEach(a => a.classList.remove("on"));
   drawGraphCursor();
+  renderCoach();
 }
 function scrollMoveIntoView(){
   const cur = document.querySelector("#moves .mb[aria-current=true]"), box = document.querySelector("#moves .mlist");
@@ -4681,16 +4711,171 @@ function openAI(){
 $("#aiMsg").addEventListener("click", e => { if(e.target.id === "aiRetry") genAI(); });
 
 /* ============================================================
+   Comentarista (opcional): comenta cada lance como um treinador,
+   numa caixa abaixo das informações, sem cobrir o tabuleiro
+   ============================================================ */
+const COACH = { on: !!LS.get("coach", false), voice: !!LS.get("coachVoice", false), last: "" };
+const ART = { p: "o peão", n: "o cavalo", b: "o bispo", r: "a torre", q: "a dama", k: "o rei" };
+const cap1 = s => s ? s[0].toUpperCase()+s.slice(1) : s;
+function clockSecs(s){ if(!s) return null; const p = s.split(":").map(Number); return p.reduce((a, b) => a*60+b, 0); }
+function evalWords(e, me){
+  if(!e) return "";
+  const w = winFor(e, me);
+  if(e.m != null) return w > 50 ? "você tem xeque-mate forçado" : "o adversário tem xeque-mate forçado";
+  return w >= 80 ? "você está ganhando" : w >= 60 ? "você está melhor" : w > 40 ? "a posição está equilibrada" : w > 20 ? "você está pior" : "você está perdendo";
+}
+function coachHTML(){
+  const g = S.g;
+  if(!g) return "Abra uma partida e eu comento cada lance aqui, como um treinador ao seu lado.";
+  if(S.vari) return "Esta é a linha que a Stockfish recomendava. Avance com as setas (ou deslizando o dedo no tabuleiro) para ver como ela continua, ou toque em <b>Voltar à partida</b>.";
+  const m = g.meta, me = m.color, k = S.ply, an = S.an, ev = S.ev;
+  const oppName = "<b>"+esc(me === "w" ? m.black : m.white)+"</b>";
+  const out = [];
+  if(k === 0){
+    out.push("Vamos rever a sua partida contra "+oppName+", em que você jogou de "+colorName(me)+(m.speed ? " ("+esc(m.speed)+")" : "")+".");
+    if(m.opening) out.push("A abertura foi a <b>"+esc(m.opening)+"</b>.");
+    out.push(an ? "Avance lance a lance: eu comento cada decisão, as boas e as ruins." : "A Stockfish ainda está analisando; por enquanto comento só o que acontece no tabuleiro.");
+    return out.join(" ");
+  }
+  const p = g.plies[k-1], mine = p.color === me, mv = an && an.moves[k-1];
+  const who = mine ? "Você" : oppName, san = "<b>"+esc(pt(p.san))+"</b>";
+  // o que aconteceu no tabuleiro
+  let d;
+  if(/^O-O-O/.test(p.san)) d = who+" roca grande ("+san+")"+(mine ? ", levando o rei para a ala da dama." : ".");
+  else if(/^O-O/.test(p.san)) d = who+" roca pequeno ("+san+")"+(mine ? ": rei em segurança e torre pronta para entrar no jogo." : ".");
+  else if(/=/.test(p.san)) d = who+" promove o peão com "+san+"!";
+  else if(p.captured) d = who+" captura "+ART[p.captured]+" em "+p.to+" com "+san+".";
+  else d = who+" joga "+san+".";
+  if(/#/.test(p.san)){ out.push(d.replace(/[.!:]?$/, "")+". <b>Xeque-mate!</b>"); }
+  else { out.push(d); if(/\+/.test(p.san)) out.push(pick(["É xeque.", "Com xeque.", "O rei adversário precisa responder ao xeque."], k)); }
+  // tempo no relógio
+  if(g.clocks && m.speed !== "diária"){ const t = clockSecs(g.clocks[k-1]); if(t != null && t <= 20) out.push(mine ? "Atenção: você tinha só "+g.clocks[k-1]+" no relógio." : "O adversário estava com pouco tempo ("+g.clocks[k-1]+")."); }
+  // avaliação da engine
+  if(mv){
+    const bestBtn = "<button type='button' class='mv alt' data-alt='"+k+"'>"+esc(mv.bestSan ? moveLabel(k, mv.bestSan) : "ver linha")+"</button>";
+    const fall = "chance de vitória de "+mv.wb.toFixed(0)+"% para "+mv.wa.toFixed(0)+"%";
+    const lbl = { blunder: "um erro grave", mistake: "um erro", inacc: "uma imprecisão" }[mv.cls];
+    if(lbl){
+      const pos = !mv.reason || mv.reason.type === "posicional";
+      const why = pos ? pick(["Não perde material na hora, mas a posição fica pior.", "Nada cai de imediato, mas o lance enfraquece a sua posição.", "Não entrega material, mas dá vantagem ao adversário."], k) : cap1(mv.reason.text)+".";
+      const same = mv.bestSan && mv.bestSan.replace(/[+#]/g, "") === p.san.replace(/[+#]/g, "");
+      if(mine) out.push(pick(["Opa, este lance foi "+lbl+".", "Aqui está o problema: "+lbl+".", "Cuidado: "+lbl+"."], k)+" "+why+" Sua "+fall+"."+(same ? "" : " Melhor era "+bestBtn+"."));
+      else out.push("O adversário cometeu "+lbl+(pos ? "." : ": "+mv.reason.text+".")+" "+(mv.cls === "inacc" ? "Uma pequena chance para você." : "Veja se você aproveita no próximo lance!"));
+    } else if(mv.cls === "great"){
+      out.push(mine ? pick(["Lance excelente! Era praticamente o único bom aqui.", "Muito bem! Achar este lance não era fácil."], k) : "Lance forte do adversário: era o único que mantinha a posição.");
+    } else if(mv.cls === "best"){
+      out.push(mine ? pick(["Melhor lance, exatamente o da Stockfish.", "Perfeito, era o melhor lance.", "Isso mesmo, é o que a engine jogaria."], k) : pick(["O adversário encontrou o melhor lance.", "Resposta precisa do adversário."], k));
+    } else if(mine && k <= 8){
+      out.push("Lance de abertura normal.");
+    } else if(mine){
+      const e = ev && ev[k-1], alt = e && e.pv && e.pv[0] ? uciToSan(g.fens[k-1], e.pv[0]) : null;
+      out.push(pick(["Bom lance.", "Lance razoável.", "Lance aceitável."], k)+(alt && mv.drop >= 2 ? " A Stockfish preferia "+esc(pt(alt))+", mas a diferença é pequena." : ""));
+    }
+    if(mv.punish) out.push(mine ? "Boa! Você aproveitou o erro do adversário." : "E o adversário aproveitou o seu erro.");
+    else if(mv.missed) out.push(mine ? "Você deixou passar a chance de punir o erro do adversário." : "Sorte sua: o adversário não aproveitou.");
+    // mudanças de fase
+    const ph = an.ph;
+    if(k === ph.openEnd + 1 && (ph.endStart == null || k < ph.endStart)) out.push("Aqui termina a abertura e começa o meio-jogo: hora de pensar em planos.");
+    if(ph.endStart && k === ph.endStart) out.push("Entramos no final. Agora o rei vira peça de ataque e cada tempo conta.");
+    // situação atual (só quando muda, para não repetir)
+    const now = evalWords(ev && ev[k], me), before = k > 1 ? evalWords(ev && ev[k-1], me) : "";
+    if(now && (now !== before || lbl) && k < g.plies.length) out.push("Agora "+now+" ("+fmtEval(ev[k])+").");
+  }
+  if(k === g.plies.length){
+    out.push((m.out === "v" ? "Fim: você venceu" : m.out === "d" ? "Fim: você perdeu" : m.out === "e" ? "Fim: empate" : "Fim da partida")+(m.term ? " "+esc(m.term) : "")+".");
+    if(an) out.push("Sua precisão foi de "+an.acc[me].toFixed(0)+"%. A aba <b>Análise</b> tem o resumo completo.");
+  }
+  return out.join(" ");
+}
+function renderCoach(){
+  const box = $("#coachBox");
+  $("#bCoach").setAttribute("aria-pressed", COACH.on);
+  box.hidden = !COACH.on;
+  if(!COACH.on) return;
+  const key = S.g ? S.g.meta.id+":"+(S.vari ? "v"+S.vari.base+"."+S.vari.idx : S.ply) : "";
+  const ai = S.g && !S.vari ? LS.get("cm:"+S.g.meta.id+":"+S.ply, null) : null;
+  const canAI = S.g && !S.vari && S.an && S.ply > 0;
+  box.innerHTML = "<div class='hd'><span>Comentarista</span><span class='sp'>"+
+    (canAI && !ai ? "<button type='button' id='cAI'>"+(AI.ready() ? "Comentário da IA" : "Usar IA")+"</button>" : "")+
+    "<button type='button' id='cVoice' aria-pressed='"+COACH.voice+"' title='Ler os comentários em voz alta'>Voz</button></span></div>"+
+    "<p>"+coachHTML()+"</p>"+(ai ? "<p class='ai'><span class='tag ai'>IA</span> "+esc(ai)+"</p>" : "")+"<p class='ai muted' id='cAIMsg' hidden></p>";
+  if(key !== COACH.last){ COACH.last = key; speakCoach(); }
+}
+function speakCoach(){
+  if(!COACH.voice || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const txt = Array.from($("#coachBox").querySelectorAll("p:not([hidden])")).map(p => p.textContent).join(" ")
+    .replace(/^IA /, "").replace(/(\d+)\.\.\.|(\d+)\./g, "").replace(/\bR(?=[a-h]?x?[a-h][1-8])/g, "Rei ").replace(/\bD(?=[a-h]?x?[a-h][1-8])/g, "Dama ")
+    .replace(/\bT(?=[a-h1-8]?x?[a-h][1-8])/g, "Torre ").replace(/\bC(?=[a-h1-8]?x?[a-h][1-8])/g, "Cavalo ").replace(/\bB(?=[a-h1-8]?x?[a-h][1-8])/g, "Bispo ")
+    .replace(/x(?=[a-h][1-8])/g, " captura ").replace(/O-O-O/g, "roque grande").replace(/O-O/g, "roque pequeno").replace(/[+#](?=\W|$)/g, "");
+  const u = new SpeechSynthesisUtterance(txt); u.lang = "pt-BR"; u.rate = 1.05;
+  speechSynthesis.speak(u);
+}
+async function coachAI(){
+  if(!AI.ready()){ openAI(); return; }
+  const g = S.g, k = S.ply, id = g.meta.id, mv = S.an.moves[k-1], p = g.plies[k-1], me = g.meta.color;
+  const msg = $("#cAIMsg"), btn = $("#cAI"); if(btn) btn.disabled = true;
+  msg.hidden = false; msg.textContent = "A IA está comentando…";
+  const prev = g.plies.slice(Math.max(0, k-9), k).map(x => moveLabel(x.ply, x.san)).join(" ");
+  const e0 = S.ev[k-1], e1 = S.ev[k];
+  let f = "Partida: "+g.meta.white+" (brancas) x "+g.meta.black+" (pretas). O aluno jogou de "+colorName(me)+".\n";
+  f += "Lances recentes: "+prev+"\n";
+  f += "Lance a comentar: "+moveLabel(k, p.san)+", jogado pelas "+colorName(p.color)+(p.color === me ? " (o aluno)" : " (o adversário)")+", fase: "+mv.phase+".\n";
+  f += "Avaliação antes: "+fmtEval(e0)+"; depois: "+fmtEval(e1)+" (do ponto de vista das brancas). Chance de vitória de quem jogou: "+mv.wb.toFixed(0)+"% → "+mv.wa.toFixed(0)+"%.\n";
+  if(mv.cls) f += "Classificação: "+CLS[mv.cls].name+".\n";
+  if(mv.reason) f += "Motivo detectado: "+mv.reason.text+".\n";
+  if(e0 && e0.pv && e0.pv.length){ const L = pvToLine(g.fens[k-1], e0.pv, 5); f += "Melhor linha da Stockfish nessa posição: "+lineText(k, L.sans)+".\n"; }
+  if(e1 && e1.pv && e1.pv.length && k < g.plies.length){ const L = pvToLine(g.fens[k], e1.pv, 4); f += "Melhor continuação agora: "+lineText(k+1, L.sans)+".\n"; }
+  if(mv.punish) f += "Este lance aproveitou o erro anterior do outro lado.\n";
+  if(mv.missed) f += "Este lance deixou de aproveitar o erro anterior do outro lado.\n";
+  const sys = "Você é um treinador de xadrez brasileiro comentando, lance a lance, a partida do seu aluno, como um comentarista ao lado dele. "+
+    "Escreva em português do Brasil, falando com o aluno (\"você\"), em 2 a 4 frases curtas e naturais, sem títulos, sem listas e sem markdown. "+
+    "Explique a ideia do lance (o que ele ameaça, defende ou deixa de fazer) e, se foi um erro, o que era melhor e por quê. "+
+    "Use somente os fatos fornecidos; não invente lances nem variantes. Escreva lances em notação portuguesa (R, D, T, B, C).";
+  try{
+    const r = await AI.ask(sys, f, t => msg.textContent = "A IA está comentando: "+t);
+    const txt = r.text.replace(/\*\*/g, "").trim();
+    LS.set("cm:"+id+":"+k, txt);
+    if(S.g && S.g.meta.id === id && S.ply === k){ COACH.last = ""; renderCoach(); }
+  }catch(e){
+    msg.innerHTML = "<span class='err'>"+(/demand|overload|unavailable|quota|rate|429|503/i.test(e.message) ? "A IA gratuita está sobrecarregada agora; tente de novo em alguns minutos." : "A IA não respondeu ("+esc(e.message)+").")+"</span>";
+    if(btn) btn.disabled = false;
+  }
+}
+
+/* ============================================================
    Eventos
    ============================================================ */
 function syncAIBtn(){ $("#aiGen").textContent = AI.ready() ? "Gerar texto com IA" : "Configurar IA para o texto"; }
 document.querySelectorAll("input[name=site]").forEach(r => {
   r.checked = r.value === S.site;
-  r.addEventListener("change", () => { if(r.checked) S.site = r.value; });
+  r.addEventListener("change", () => { if(r.checked){ S.site = r.value; LS.set("site", S.site); } });
 });
 $("#user").value = LS.get("user", ""); $("#qty").value = String(LS.get("qty", 10));
 /* sem <form>: em visualizadores com sandbox (sem "allow-forms") o envio de formulário é bloqueado */
-function doDownload(){ download().then(() => { if(S.games.length > 1) setTab("games"); }); }
+$("#user").addEventListener("change", () => LS.set("user", $("#user").value.trim()));
+$("#qty").addEventListener("change", () => LS.set("qty", +$("#qty").value));
+/* guarda a lista baixada para abrir já com ela da próxima vez */
+function saveGames(){
+  if(!S.games.length || document.querySelector("#gameList .err")) return;
+  const data = { user: S.userName, site: S.site, at: Date.now(), games: S.games };
+  try{ localStorage.setItem("xs-games", JSON.stringify(data)); }
+  catch(e){ // sem espaço: libera análises antigas e tenta de novo
+    Object.keys(localStorage).filter(x => /^xs-(an|txt|cm):/.test(x)).forEach(x => localStorage.removeItem(x));
+    try{ localStorage.setItem("xs-games", JSON.stringify(data)); }catch(e2){}
+  }
+}
+function restoreGames(){
+  const sv = LS.get("games", null);
+  if(!sv || !sv.games || !sv.games.length) return;
+  S.userName = sv.user; S.games = sv.games;
+  renderList();
+  const d = new Date(sv.at);
+  $("#dlMsg").textContent = "Partidas salvas em "+d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })+". Baixe de novo para atualizar.";
+  const last = S.games.find(x => x.id === LS.get("last", null));
+  if(last) openGame(last, true); else setTab("games");
+}
+function doDownload(){ download().then(() => { saveGames(); if(S.games.length > 1) setTab("games"); }); }
 $("#dlBtn").addEventListener("click", doDownload);
 $("#user").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); doDownload(); } });
 $("#gameList").addEventListener("click", e => { const el = e.target.closest(".gm"); if(el) openGame(S.games[+el.dataset.i]); });
@@ -4714,6 +4899,24 @@ function mvClick(e){
 }
 $("#text").addEventListener("click", mvClick);
 $("#posInfo").addEventListener("click", mvClick);
+$("#coachBox").addEventListener("click", e => {
+  if(e.target.id === "cVoice"){ COACH.voice = !COACH.voice; LS.set("coachVoice", COACH.voice); if(!COACH.voice && window.speechSynthesis) speechSynthesis.cancel(); COACH.last = ""; renderCoach(); return; }
+  if(e.target.id === "cAI") return coachAI();
+  mvClick(e);
+});
+$("#bCoach").onclick = () => { COACH.on = !COACH.on; LS.set("coach", COACH.on); if(!COACH.on && window.speechSynthesis) speechSynthesis.cancel(); COACH.last = ""; renderCoach(); fitBoard(); };
+/* deslizar o dedo no tabuleiro: para a esquerda = próximo lance, para a direita = anterior */
+(() => {
+  let x0 = null, y0 = 0, t0 = 0;
+  const b = $("#board");
+  b.addEventListener("touchstart", e => { if(e.touches.length !== 1){ x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); }, { passive: true });
+  b.addEventListener("touchend", e => {
+    if(x0 == null || !S.g) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if(Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy)*1.5 || Date.now() - t0 > 800) return;
+    step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
 document.addEventListener("keydown", e => {
   if(!S.g || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || $("#aiDlg").open) return;
   if(document.activeElement.getAttribute("role") === "tab") return;
@@ -4743,9 +4946,11 @@ $("#aiSave").onclick = () => {
 };
 /* tamanho do tabuleiro: cabe inteiro na altura da janela (com jogadores e botões) e divide a largura com o painel */
 function fitBoard(){
-  const mobile = innerWidth <= 900, main = document.querySelector("main");
+  const mobile = innerWidth <= 900, main = document.querySelector("main"), cb = $("#coachBox");
+  if(mobile && cb.parentNode.id !== "left") $("#left").appendChild(cb);
+  if(!mobile && cb.parentNode.id === "left") $("#posInfo").after(cb);
   const hdr = mobile ? 0 : document.querySelector("header").offsetHeight;
-  const fixed = $("#pTop").offsetHeight + $("#pBot").offsetHeight + document.querySelector(".ctrl").offsetHeight + 8 + 16 + 14;
+  const fixed = $("#pTop").offsetHeight + $("#pBot").offsetHeight + document.querySelector(".ctrl").offsetHeight + 8 + 16 + 14 + (mobile && !cb.hidden ? cb.offsetHeight + 8 : 0);
   const h = innerHeight - hdr - fixed;
   const cs = getComputedStyle(main), mw = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const w = mobile ? mw - 30 : mw - 20 - 360 - 30;
@@ -4758,6 +4963,8 @@ fitBoard();
 syncAIBtn();
 $("#logo").src = PIECES.wN;
 drawBoard(false);
+restoreGames();
+fitBoard();
 
 </script>
 </body>
