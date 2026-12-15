@@ -120,6 +120,10 @@ main{max-width:1600px;margin:16px auto;padding:0 16px;display:grid;grid-template
 #coachBox .hd button{font:inherit;font-weight:600;color:var(--ink);background:#45423d;border:0;border-radius:6px;padding:3px 9px;cursor:pointer}
 #coachBox .hd button[aria-pressed=true]{background:var(--green);color:#16210d}
 #coachBox p{margin:0}
+#coachBox .vc{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:4px 0 6px;font-size:13px}
+#coachBox .vc select{padding:3px 6px;font-size:13px;max-width:100%}
+#coachBox .vc details{color:var(--muted)}
+#coachBox .vc summary{cursor:pointer;color:#a6d27a}
 #coachBox .ai{margin-top:6px;padding-top:6px;border-top:1px solid #4e6b34}
 #varBar{display:none;background:#2c3a4d;border:1px solid #4d6a92;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:14px;line-height:1.9}
 #varBar.on{display:block}
@@ -4276,7 +4280,7 @@ function openGame(meta, restore){
   $("#text").innerHTML = ""; $("#anMsg").textContent = ""; $("#aiMsg").textContent = "";
   $("#graphWrap").style.display = "none";
   renderMoves();
-  show(S.g.plies.length, true);
+  show(0, true);
   const cached = LS.get("an:"+meta.id, null);
   if(cached && cached.n === S.g.fens.length){ S.ev = cached.ev; S.evDepth = cached.d; finishAnalysis(true); }
   setTab("rep");
@@ -4712,9 +4716,11 @@ $("#aiMsg").addEventListener("click", e => { if(e.target.id === "aiRetry") genAI
 
 /* ============================================================
    Comentarista (opcional): comenta cada lance como um treinador,
-   numa caixa abaixo das informações, sem cobrir o tabuleiro
+   numa caixa abaixo das informações, sem cobrir o tabuleiro.
+   Regras com conceitos de tática/estratégia por fase + IA opcional
+   (a IA comenta a partida inteira de uma vez, para poupar a cota grátis).
    ============================================================ */
-const COACH = { on: !!LS.get("coach", false), voice: !!LS.get("coachVoice", false), last: "" };
+const COACH = { on: !!LS.get("coach", false), voice: !!LS.get("coachVoice", false), last: "", busy: null };
 const ART = { p: "o peão", n: "o cavalo", b: "o bispo", r: "a torre", q: "a dama", k: "o rei" };
 const cap1 = s => s ? s[0].toUpperCase()+s.slice(1) : s;
 function clockSecs(s){ if(!s) return null; const p = s.split(":").map(Number); return p.reduce((a, b) => a*60+b, 0); }
@@ -4724,123 +4730,340 @@ function evalWords(e, me){
   if(e.m != null) return w > 50 ? "você tem xeque-mate forçado" : "o adversário tem xeque-mate forçado";
   return w >= 80 ? "você está ganhando" : w >= 60 ? "você está melhor" : w > 40 ? "a posição está equilibrada" : w > 20 ? "você está pior" : "você está perdendo";
 }
-function coachHTML(){
-  const g = S.g;
-  if(!g) return "Abra uma partida e eu comento cada lance aqui, como um treinador ao seu lado.";
-  if(S.vari) return "Esta é a linha que a Stockfish recomendava. Avance com as setas (ou deslizando o dedo no tabuleiro) para ver como ela continua, ou toque em <b>Voltar à partida</b>.";
-  const m = g.meta, me = m.color, k = S.ply, an = S.an, ev = S.ev;
+
+/* ---------- leitura da posição ---------- */
+const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+function pieceList(c, color){
+  const out = [];
+  c.board().forEach(row => row.forEach(x => { if(x && (!color || x.color === color)) out.push(x); }));
+  return out;
+}
+function matScore(c, color){ return pieceList(c, color).reduce((s, x) => s + (x.type === "k" ? 0 : VAL[x.type]), 0); }
+function isPassed(c, sq, color){
+  const f = sq.charCodeAt(0) - 97, r = +sq[1];
+  for(const x of pieceList(c, color === "w" ? "b" : "w")){
+    if(x.type !== "p") continue;
+    const xf = x.square.charCodeAt(0) - 97, xr = +x.square[1];
+    if(Math.abs(xf - f) <= 1 && (color === "w" ? xr > r : xr < r)) return false;
+  }
+  return true;
+}
+function fileState(c, file){
+  let w = 0, b = 0;
+  for(let r = 1; r <= 8; r++){ const x = c.get(file+r); if(x && x.type === "p"){ if(x.color === "w") w++; else b++; } }
+  return { w, b };
+}
+/* alvos atacados pela peça em `sq` depois do lance (para garfos e ameaças) */
+function targetsOf(c, sq){
+  const me = c.get(sq); if(!me) return [];
+  const opp = me.color === "w" ? "b" : "w", out = [];
+  for(const x of pieceList(c, opp)){
+    let att; try{ att = c.attackers(x.square, me.color); }catch(e){ return []; }
+    if(att.indexOf(sq) < 0) continue;
+    const defended = c.isAttacked(x.square, opp);
+    if(x.type === "k" || VAL[x.type] > VAL[me.type] || (!defended && x.type !== "p")) out.push(x);
+  }
+  return out;
+}
+const HOME = { w: { b1: "n", g1: "n", c1: "b", f1: "b" }, b: { b8: "n", g8: "n", c8: "b", f8: "b" } };
+/* ideias de um lance (jogado ou sugerido): frases curtas, da mais importante para a menos */
+function moveIdeas(fenBefore, mv, k, ph){
+  const ideas = [], color = mv.color, opp = color === "w" ? "b" : "w";
+  let c0, c1;
+  try{ c0 = new Chess(fenBefore); c1 = new Chess(fenBefore); c1.move({ from: mv.from, to: mv.to, promotion: mv.promotion || "q" }); }catch(e){ return ideas; }
+  const phase = ph ? phaseOf(ph, k) : "meio-jogo", piece = mv.piece, san = mv.san || "";
+  const mine = S.g && S.g.meta.color === color;
+  if(/#/.test(san)) return [{ p: 10, t: "É xeque-mate." }];
+  const tg = targetsOf(c1, mv.to);
+  const kingT = tg.find(x => x.type === "k"), others = tg.filter(x => x.type !== "k");
+  // táticas
+  if(tg.length >= 2 && (kingT || others.length >= 2)){
+    ideas.push({ p: 10, t: "É um <b>garfo</b>: "+ART[piece]+" ataca "+tg.map(x => x.type === "k" ? "o rei" : ART[x.type]+" em "+x.square).join(" e ")+" ao mesmo tempo, e não dá para salvar tudo." });
+  } else if(others.length === 1 && !kingT){
+    const x = others[0];
+    ideas.push({ p: 6, t: "Ameaça capturar "+ART[x.type]+" em "+x.square+(c1.isAttacked(x.square, opp) ? ", que vale mais do que a peça atacante." : ", que está sem defesa.") });
+  }
+  if(mv.captured){
+    const pr = S.g && k > 1 ? S.g.plies[k-2] : null;
+    const recap = pr && pr.to === mv.to && pr.captured;
+    if(recap) ideas.push({ p: 3, t: "Recaptura e completa a troca." });
+    const diff = matScore(c1, color) - matScore(c1, opp);
+    if(recap && diff >= 2 && VAL[mv.captured] >= 3) ideas.push({ p: 4, t: "Com material a mais, trocar peças é um bom caminho: quanto menos peças, mais a vantagem pesa." });
+  }
+  // abertura
+  if(phase === "abertura"){
+    if(/^O-O/.test(san)) ideas.push({ p: 7, t: "Rocar cedo é um princípio de ouro: o rei sai do centro e a torre se aproxima das colunas centrais." });
+    else if((piece === "n" || piece === "b") && HOME[color][mv.from] === piece){
+      const dev = developed(c1.fen(), color), dOpp = developed(c1.fen(), opp);
+      ideas.push({ p: 5, t: "Desenvolve "+ART[piece]+": cada peça que sai da primeira fileira entra no jogo."+(dev >= 4 ? " Com as quatro peças menores fora, falta rocar e conectar as torres." : dev > dOpp ? (mine ? " Você está à frente no desenvolvimento." : " O adversário está à frente no desenvolvimento.") : "") });
+    } else if(piece === "p" && !mv.captured && /^[de][45]$/.test(mv.to)) ideas.push({ p: 5, t: "Ocupa o centro com um peão: ele controla casas importantes e abre caminho para os bispos e a dama." });
+    else if(piece === "p" && !mv.captured && /^c[45]$/.test(mv.to)) ideas.push({ p: 4, t: "O peão da coluna c disputa o centro pelo lado, uma ideia muito comum nas aberturas." });
+    else if(piece === "p" && /^[bg][36]$/.test(mv.to)) ideas.push({ p: 4, t: "Prepara o fianchetto: o bispo vai para a grande diagonal." });
+    else if(piece === "p" && /^[ah]/.test(mv.to) && !mv.captured) ideas.push({ p: 3, t: "Lance de peão na borda. Na abertura, costuma render mais desenvolver as peças e lutar pelo centro." });
+    else if(piece === "p" && !mv.captured && mv.to === (color === "w" ? "f3" : "f6")) ideas.push({ p: 4, t: "Mexer o peão f tão cedo enfraquece a diagonal que leva ao rei." });
+    if(piece === "q" && k <= 12 && !mv.captured) ideas.push({ p: 4, t: "A dama saiu cedo. Ela pode virar alvo e custar tempos, porque o outro lado desenvolve as peças atacando-a." });
+    if((piece === "n" || piece === "b") && HOME[color][mv.from] !== piece && !mv.captured && S.g){
+      const movedBefore = S.g.plies.slice(0, k-1).some(q => q.color === color && q.to === mv.from);
+      if(movedBefore && developed(fenBefore, color) < 3) ideas.push({ p: 3, t: "Mexe de novo a mesma peça enquanto outras ainda estão em casa; na abertura, cada tempo conta." });
+    }
+  }
+  // rei
+  if(piece === "k" && !/^O-O/.test(san)){
+    const rights = fenBefore.split(" ")[2];
+    if(phase !== "final" && (color === "w" ? /[KQ]/.test(rights) : /[kq]/.test(rights))) ideas.push({ p: 5, t: "O rei se mexe e perde o direito de rocar; ele tende a ficar exposto no centro." });
+    else if(phase === "final"){
+      const d = sq => Math.max(Math.abs(sq.charCodeAt(0) - 100.5), Math.abs(+sq[1] - 4.5));
+      if(d(mv.to) < d(mv.from)) ideas.push({ p: 5, t: "Ativa o rei: no final ele é uma peça forte e deve ir para o centro ou para perto dos peões." });
+    }
+  }
+  if(/^O-O/.test(san) && phase !== "abertura") ideas.push({ p: 5, t: "Roque: o rei fica em segurança e a torre entra no jogo." });
+  // peões
+  if(piece === "p"){
+    if(isPassed(c1, mv.to, color)){
+      const rr = color === "w" ? +mv.to[1] : 9 - +mv.to[1];
+      if(rr >= 6) ideas.push({ p: 7, t: "O peão passado está perto de promover; o adversário vai precisar gastar peças para pará-lo." });
+      else if(phase !== "abertura") ideas.push({ p: 4, t: "Avança um peão passado (sem peões adversários na frente nem ao lado). Peões passados devem ser empurrados." });
+    }
+    const kSq = (pieceList(c0, color).find(x => x.type === "k") || {}).square;
+    if(kSq && phase !== "final" && /^[gh][18]$/.test(kSq) && /^[fgh]/.test(mv.from) && (color === "w" ? mv.from[1] === "2" : mv.from[1] === "7"))
+      ideas.push({ p: 4, t: "Avança um peão da frente do roque. Isso pode criar casas fracas perto do rei; só vale com um bom motivo." });
+  }
+  // torres
+  if(piece === "r" && !/^O-O/.test(san)){
+    const fs = fileState(c1, mv.to[0]);
+    const own = color === "w" ? fs.w : fs.b, their = color === "w" ? fs.b : fs.w;
+    if(own === 0 && their === 0) ideas.push({ p: 4, t: "Torre na coluna aberta: é ali que as torres ficam mais ativas." });
+    else if(own === 0) ideas.push({ p: 3, t: "Torre na coluna semiaberta, pressionando o peão adversário." });
+    if((color === "w" && mv.to[1] === "7") || (color === "b" && mv.to[1] === "2")) ideas.push({ p: 5, t: "Torre na sétima fileira, atacando os peões por trás." });
+  }
+  // cavalo em posto avançado
+  if(piece === "n" && phase !== "final"){
+    const r = +mv.to[1], rel = color === "w" ? r : 9 - r, f = mv.to.charCodeAt(0) - 97;
+    if(rel >= 5 && rel <= 6){
+      const pawnDef = c1.attackers(mv.to, color).some(s => { const x = c1.get(s); return x && x.type === "p"; });
+      let kickable = false;
+      for(const x of pieceList(c1, opp)) if(x.type === "p"){ const xf = x.square.charCodeAt(0) - 97, xr = +x.square[1]; if(Math.abs(xf - f) === 1 && (color === "w" ? xr > r : xr < r)) kickable = true; }
+      if(pawnDef && !kickable) ideas.push({ p: 5, t: "O cavalo chega a um <b>posto avançado</b>: protegido por peão e sem peão adversário que possa expulsá-lo." });
+    }
+  }
+  if(/\+/.test(san) && !ideas.some(x => /garfo/.test(x.t))) ideas.push({ p: 2, t: "Dá xeque, e o adversário é obrigado a responder." });
+  return ideas.sort((a, b) => b.p - a.p);
+}
+/* descreve a melhor alternativa da engine em palavras */
+function altIdeas(k){
+  const g = S.g, e = S.ev && S.ev[k-1]; if(!e || !e.pv || !e.pv[0]) return "";
+  const u = e.pv[0], c = new Chess(g.fens[k-1]); let m;
+  try{ m = c.move({ from: u.slice(0,2), to: u.slice(2,4), promotion: u[4] || "q" }); }catch(x){ return ""; }
+  if(!m) return "";
+  const bits = [];
+  if(e.m != null && Math.abs(e.m) <= 5 && (m.color === "w" ? e.m > 0 : e.m < 0)) bits.push("que leva a xeque-mate em "+Math.abs(e.m));
+  else {
+    const id = moveIdeas(g.fens[k-1], m, k, S.an && S.an.ph);
+    if(m.captured) bits.push("capturando "+ART[m.captured]);
+    const fork = id.find(x => /garfo/.test(x.t)), thr = id.find(x => /^Ameaça/.test(x.t));
+    if(fork) bits.push("com um garfo");
+    else if(thr) bits.push(thr.t.replace(/^Ameaça/, "ameaçando").replace(/,.*$/, "").replace(/\.$/, ""));
+    else if(/\+/.test(m.san) && !m.captured) bits.push("com xeque");
+  }
+  return bits.join(", ");
+}
+
+/* ---------- texto por regras ---------- */
+function coachRules(k){
+  const g = S.g, m = g.meta, me = m.color, an = S.an, ev = S.ev;
   const oppName = "<b>"+esc(me === "w" ? m.black : m.white)+"</b>";
   const out = [];
   if(k === 0){
     out.push("Vamos rever a sua partida contra "+oppName+", em que você jogou de "+colorName(me)+(m.speed ? " ("+esc(m.speed)+")" : "")+".");
     if(m.opening) out.push("A abertura foi a <b>"+esc(m.opening)+"</b>.");
-    out.push(an ? "Avance lance a lance: eu comento cada decisão, as boas e as ruins." : "A Stockfish ainda está analisando; por enquanto comento só o que acontece no tabuleiro.");
+    out.push(an ? "Avance lance a lance: eu explico as ideias de cada lance, os acertos e os erros." : "A Stockfish ainda está analisando; por enquanto comento só as ideias dos lances.");
     return out.join(" ");
   }
   const p = g.plies[k-1], mine = p.color === me, mv = an && an.moves[k-1];
   const who = mine ? "Você" : oppName, san = "<b>"+esc(pt(p.san))+"</b>";
-  // o que aconteceu no tabuleiro
-  let d;
-  if(/^O-O-O/.test(p.san)) d = who+" roca grande ("+san+")"+(mine ? ", levando o rei para a ala da dama." : ".");
-  else if(/^O-O/.test(p.san)) d = who+" roca pequeno ("+san+")"+(mine ? ": rei em segurança e torre pronta para entrar no jogo." : ".");
-  else if(/=/.test(p.san)) d = who+" promove o peão com "+san+"!";
-  else if(p.captured) d = who+" captura "+ART[p.captured]+" em "+p.to+" com "+san+".";
-  else d = who+" joga "+san+".";
-  if(/#/.test(p.san)){ out.push(d.replace(/[.!:]?$/, "")+". <b>Xeque-mate!</b>"); }
-  else { out.push(d); if(/\+/.test(p.san)) out.push(pick(["É xeque.", "Com xeque.", "O rei adversário precisa responder ao xeque."], k)); }
-  // tempo no relógio
-  if(g.clocks && m.speed !== "diária"){ const t = clockSecs(g.clocks[k-1]); if(t != null && t <= 20) out.push(mine ? "Atenção: você tinha só "+g.clocks[k-1]+" no relógio." : "O adversário estava com pouco tempo ("+g.clocks[k-1]+")."); }
-  // avaliação da engine
+  if(/^O-O-O/.test(p.san)) out.push(who+" roca grande ("+san+").");
+  else if(/^O-O/.test(p.san)) out.push(who+" roca pequeno ("+san+").");
+  else if(/=/.test(p.san)) out.push(who+" promove o peão com "+san+"!");
+  else if(p.captured) out.push(who+" captura "+ART[p.captured]+" com "+san+".");
+  else out.push(who+" joga "+san+".");
+  const bad = mv && (mv.cls === "blunder" || mv.cls === "mistake" || mv.cls === "inacc");
+  // ideias do lance (no máximo 2); num erro, tira as que soam como elogio
+  let ideas = moveIdeas(g.fens[k-1], p, k, an && an.ph);
+  if(bad) ideas = ideas.filter(x => !/garfo|Ameaça|posto avançado|princípio|Ativa o rei|coluna aberta|Ocupa o centro|Desenvolve/.test(x.t));
+  ideas.slice(0, 2).forEach(x => out.push(x.t));
+  if(g.clocks && m.speed !== "diária"){ const t = clockSecs(g.clocks[k-1]); if(t != null && t <= 20) out.push(mine ? "Atenção ao relógio: você tinha só "+g.clocks[k-1]+"." : "O adversário estava com pouco tempo ("+g.clocks[k-1]+")."); }
   if(mv){
-    const bestBtn = "<button type='button' class='mv alt' data-alt='"+k+"'>"+esc(mv.bestSan ? moveLabel(k, mv.bestSan) : "ver linha")+"</button>";
-    const fall = "chance de vitória de "+mv.wb.toFixed(0)+"% para "+mv.wa.toFixed(0)+"%";
     const lbl = { blunder: "um erro grave", mistake: "um erro", inacc: "uma imprecisão" }[mv.cls];
-    if(lbl){
-      const pos = !mv.reason || mv.reason.type === "posicional";
-      const why = pos ? pick(["Não perde material na hora, mas a posição fica pior.", "Nada cai de imediato, mas o lance enfraquece a sua posição.", "Não entrega material, mas dá vantagem ao adversário."], k) : cap1(mv.reason.text)+".";
-      const same = mv.bestSan && mv.bestSan.replace(/[+#]/g, "") === p.san.replace(/[+#]/g, "");
-      if(mine) out.push(pick(["Opa, este lance foi "+lbl+".", "Aqui está o problema: "+lbl+".", "Cuidado: "+lbl+"."], k)+" "+why+" Sua "+fall+"."+(same ? "" : " Melhor era "+bestBtn+"."));
-      else out.push("O adversário cometeu "+lbl+(pos ? "." : ": "+mv.reason.text+".")+" "+(mv.cls === "inacc" ? "Uma pequena chance para você." : "Veja se você aproveita no próximo lance!"));
-    } else if(mv.cls === "great"){
-      out.push(mine ? pick(["Lance excelente! Era praticamente o único bom aqui.", "Muito bem! Achar este lance não era fácil."], k) : "Lance forte do adversário: era o único que mantinha a posição.");
-    } else if(mv.cls === "best"){
-      out.push(mine ? pick(["Melhor lance, exatamente o da Stockfish.", "Perfeito, era o melhor lance.", "Isso mesmo, é o que a engine jogaria."], k) : pick(["O adversário encontrou o melhor lance.", "Resposta precisa do adversário."], k));
-    } else if(mine && k <= 8){
-      out.push("Lance de abertura normal.");
-    } else if(mine){
-      const e = ev && ev[k-1], alt = e && e.pv && e.pv[0] ? uciToSan(g.fens[k-1], e.pv[0]) : null;
-      out.push(pick(["Bom lance.", "Lance razoável.", "Lance aceitável."], k)+(alt && mv.drop >= 2 ? " A Stockfish preferia "+esc(pt(alt))+", mas a diferença é pequena." : ""));
-    }
+    const same = mv.bestSan && mv.bestSan.replace(/[+#]/g, "") === p.san.replace(/[+#]/g, "");
+    const bestBtn = mv.bestSan && !same ? "<button type='button' class='mv alt' data-alt='"+k+"'>"+esc(moveLabel(k, mv.bestSan))+"</button>" : "";
+    const alt = bestBtn ? altIdeas(k) : "";
+    const after = ev && ev[k], rep = after && after.pv && after.pv[0] ? uciToSan(g.fens[k], after.pv[0]) : null;
     if(mv.punish) out.push(mine ? "Boa! Você aproveitou o erro do adversário." : "E o adversário aproveitou o seu erro.");
-    else if(mv.missed) out.push(mine ? "Você deixou passar a chance de punir o erro do adversário." : "Sorte sua: o adversário não aproveitou.");
-    // mudanças de fase
+    else if(mv.missed) out.push(mine ? "Você deixou passar a chance de punir o erro do adversário." : "Sorte sua: o adversário não aproveitou o seu erro.");
+    if(lbl){
+      let why = "";
+      const t = mv.reason ? mv.reason.type : "posicional";
+      if(t === "peca-solta") why = cap1(mv.reason.text)+(rep ? ": a resposta é "+esc(pt(rep))+"." : ".");
+      else if(t === "permite-mate") why = "Isso permite um xeque-mate forçado"+(rep ? ", começando com "+esc(pt(rep)) : "")+".";
+      else if(t === "mate-perdido") why = "Havia um xeque-mate forçado e ele passou.";
+      else if(t === "captura-perdida") why = cap1(mv.reason.text)+".";
+      else why = mv.phase === "abertura" ? "Não perde material, mas atrasa o jogo na abertura." : mv.phase === "final" ? "Nos finais cada tempo conta, e este lance desperdiça um." : "Não perde material na hora, mas a posição fica pior.";
+      if(mine){
+        out.push(pick(["Aqui foi "+lbl+".", "Este lance foi "+lbl+".", "Cuidado: "+lbl+"."], k)+" "+why+" Sua chance de vitória caiu de "+mv.wb.toFixed(0)+"% para "+mv.wa.toFixed(0)+"%.");
+        if(bestBtn) out.push("Melhor era "+bestBtn+(alt ? ", "+alt : "")+".");
+        if(mv.cls !== "inacc") out.push({ "peca-solta": "Dica: antes de cada lance, confira quais peças ficam sem defesa.", "captura-perdida": "Dica: procure sempre capturas, xeques e ameaças antes de jogar.", "permite-mate": "Dica: olhe as diagonais e colunas que levam ao seu rei.", "mate-perdido": "Dica: quando o rei adversário está exposto, procure xeques forçados." }[t] || "");
+      } else {
+        out.push("O adversário cometeu "+lbl+". "+why+(bestBtn ? " O certo era "+bestBtn+"." : ""));
+        if(mv.cls !== "inacc" && k < g.plies.length) out.push("Agora é a sua chance: procure o lance que aproveita.");
+      }
+    } else if(mv.cls === "great"){
+      out.push(mine ? "Lance excelente! Era praticamente o único bom aqui." : "Lance forte do adversário: era o único que mantinha a posição.");
+    } else if(mv.cls === "best" && mine){
+      out.push(pick(["Melhor lance, exatamente o da Stockfish.", "Perfeito, era o melhor lance.", "Isso mesmo, é o que a engine jogaria."], k));
+    } else if(mv.cls === "best" && !mine && k % 3 === 0){
+      out.push("O adversário encontrou o melhor lance.");
+    }
     const ph = an.ph;
-    if(k === ph.openEnd + 1 && (ph.endStart == null || k < ph.endStart)) out.push("Aqui termina a abertura e começa o meio-jogo: hora de pensar em planos.");
-    if(ph.endStart && k === ph.endStart) out.push("Entramos no final. Agora o rei vira peça de ataque e cada tempo conta.");
-    // situação atual (só quando muda, para não repetir)
+    if(k === ph.openEnd + 1 && (ph.endStart == null || k < ph.endStart)) out.push("Aqui começa o meio-jogo. Hora de traçar um plano: achar a pior peça e melhorá-la, ou mirar um ponto fraco do adversário.");
+    if(ph.endStart && k === ph.endStart) out.push("Entramos no final: o rei vira peça de ataque, peões passados ganham valor e cada tempo conta.");
     const now = evalWords(ev && ev[k], me), before = k > 1 ? evalWords(ev && ev[k-1], me) : "";
-    if(now && (now !== before || lbl) && k < g.plies.length) out.push("Agora "+now+" ("+fmtEval(ev[k])+").");
+    if(now && now !== before && k < g.plies.length) out.push("Agora "+now+".");
   }
   if(k === g.plies.length){
     out.push((m.out === "v" ? "Fim: você venceu" : m.out === "d" ? "Fim: você perdeu" : m.out === "e" ? "Fim: empate" : "Fim da partida")+(m.term ? " "+esc(m.term) : "")+".");
     if(an) out.push("Sua precisão foi de "+an.acc[me].toFixed(0)+"%. A aba <b>Análise</b> tem o resumo completo.");
   }
-  return out.join(" ");
+  return out.filter(Boolean).join(" ");
 }
+function coachHTML(){
+  if(!S.g) return "Abra uma partida e eu comento cada lance aqui, como um treinador ao seu lado.";
+  if(S.vari) return "Esta é a linha que a Stockfish recomendava. Avance com as setas (ou deslizando o dedo no tabuleiro) para ver como ela continua, ou toque em <b>Voltar à partida</b>.";
+  return coachRules(S.ply);
+}
+
+/* ---------- IA: comenta a partida inteira (em blocos de 40 meios-lances) ---------- */
+function aiComments(){ return S.g ? LS.get("cmall:"+S.g.meta.id, null) : null; }
+function factsForAI(from, to){
+  const g = S.g, m = g.meta, an = S.an, ev = S.ev, me = m.color;
+  let f = "Partida: "+m.white+(m.wElo ? " ("+m.wElo+")" : "")+" (brancas) x "+m.black+(m.bElo ? " ("+m.bElo+")" : "")+" (pretas), ritmo "+(m.speed || "?")+". "+
+    "O aluno é "+(me === "w" ? m.white : m.black)+" e jogou de "+colorName(me)+". Resultado: "+m.result+" "+(m.term || "")+". Abertura: "+(m.opening || "não informada")+".\n";
+  if(from > 1) f += "Lances anteriores: "+g.plies.slice(0, from-1).map(x => moveLabel(x.ply, x.san)).join(" ")+"\n";
+  f += "\nLANCES A COMENTAR (avaliação do ponto de vista das brancas, em peões):\n";
+  for(let k = from; k <= to; k++){
+    const p = g.plies[k-1], mv = an.moves[k-1];
+    f += "["+k+"] "+moveLabel(k, p.san)+" — "+(p.color === me ? "aluno" : "adversário")+", "+mv.phase+"; avaliação "+fmtEval(ev[k-1])+" → "+fmtEval(ev[k]);
+    if(mv.cls) f += "; "+CLS[mv.cls].name;
+    if(mv.reason) f += "; motivo: "+mv.reason.text;
+    if(mv.bestLine) f += "; melhor era: "+mv.bestLine;
+    const ideas = moveIdeas(g.fens[k-1], p, k, an.ph).slice(0, 3).map(x => x.t.replace(/<[^>]+>/g, ""));
+    if(ideas.length) f += "; ideias detectadas: "+ideas.join(" ");
+    const e1 = ev[k]; if(e1 && e1.pv && e1.pv[0] && k < g.plies.length){ const L = pvToLine(g.fens[k], e1.pv, 3); f += "; melhor resposta agora: "+lineText(k+1, L.sans); }
+    if(mv.punish) f += "; aproveitou o erro anterior";
+    if(mv.missed) f += "; não aproveitou o erro anterior";
+    f += "\n";
+  }
+  return f;
+}
+const COACH_SYS =
+"Você é um treinador de xadrez brasileiro, didático e animado, comentando lance a lance a partida do seu aluno, como um comentarista sentado ao lado dele. "+
+"Escreva em português do Brasil, falando com o aluno (\"você\"; o outro jogador é \"seu adversário\"). Para CADA lance da lista escreva um comentário de 1 a 3 frases "+
+"explicando a IDEIA do lance com conceitos de xadrez da fase: na abertura (desenvolvimento, centro, roque, tempos, dama cedo), no meio-jogo (planos, peças ativas, "+
+"colunas abertas, casas fracas, estrutura de peões, segurança do rei, táticas como garfo, cravada, ataque duplo, ataque descoberto, sobrecarga) e no final (rei ativo, peões passados, "+
+"oposição, torre atrás do peão passado). Nos erros, explique por que foi ruim e qual era a ideia do lance melhor. Nos lances simples, seja breve. Varie as frases e não repita fórmulas. "+
+"Use SOMENTE os fatos fornecidos (avaliações, linhas e ideias detectadas); não invente lances nem variantes. Escreva lances em notação portuguesa (R, D, T, B, C). "+
+"Sem markdown e sem títulos. FORMATO OBRIGATÓRIO: uma linha por lance, começando pelo número entre colchetes, por exemplo:\n[12] Comentário do lance 12.\n[13] Comentário do lance 13.";
+async function coachAIAll(){
+  if(!AI.ready()){ openAI(); return; }
+  if(!S.an || COACH.busy) return;
+  const g = S.g, id = g.meta.id, N = g.plies.length, all = aiComments() || {};
+  COACH.busy = id; renderCoach();
+  const msg = t => { const el = $("#cAIMsg"); if(el && S.g && S.g.meta.id === id){ el.hidden = false; el.textContent = t; } };
+  let fail = "";
+  try{
+    for(let from = 1; from <= N; from += 40){
+      const to = Math.min(N, from + 39);
+      if(all[to]) continue;
+      const r = await AI.ask(COACH_SYS, factsForAI(from, to), t => msg("A IA está comentando os lances "+from+" a "+to+" de "+N+": "+t));
+      r.text.replace(/\r/g, "").split("\n").forEach(l => { const mm = l.match(/^\s*\[?(\d{1,3})\]?\s*[:.)\-–]?\s*(.+)$/); if(mm && +mm[1] >= from && +mm[1] <= to) all[+mm[1]] = mm[2].replace(/\*\*/g, "").trim(); });
+      all[to] = all[to] || " ";
+      LS.set("cmall:"+id, all);
+      if(S.g && S.g.meta.id === id){ COACH.last = ""; renderCoach(); }
+    }
+  }catch(e){
+    fail = /demand|overload|unavailable|quota|rate|429|503/i.test(e.message) ? "A IA gratuita está sobrecarregada agora; tente de novo em alguns minutos. Enquanto isso, ficam os comentários automáticos." : "A IA não respondeu ("+e.message+"). Ficam os comentários automáticos.";
+  }finally{
+    COACH.busy = null;
+    if(S.g && S.g.meta.id === id){ renderCoach(); if(fail) msg(fail); }
+  }
+}
+
+/* ---------- caixa do comentarista ---------- */
 function renderCoach(){
   const box = $("#coachBox");
   $("#bCoach").setAttribute("aria-pressed", COACH.on);
   box.hidden = !COACH.on;
   if(!COACH.on) return;
   const key = S.g ? S.g.meta.id+":"+(S.vari ? "v"+S.vari.base+"."+S.vari.idx : S.ply) : "";
-  const ai = S.g && !S.vari ? LS.get("cm:"+S.g.meta.id+":"+S.ply, null) : null;
-  const canAI = S.g && !S.vari && S.an && S.ply > 0;
+  const all = aiComments(), ai = S.g && !S.vari && all && all[S.ply] && all[S.ply].trim();
+  const busy = S.g && COACH.busy === S.g.meta.id;
+  const done = all && S.g && all[S.g.plies.length];
+  const canAI = S.g && S.an && !busy && !done;
   box.innerHTML = "<div class='hd'><span>Comentarista</span><span class='sp'>"+
-    (canAI && !ai ? "<button type='button' id='cAI'>"+(AI.ready() ? "Comentário da IA" : "Usar IA")+"</button>" : "")+
+    (canAI ? "<button type='button' id='cAI' title='A IA comenta todos os lances da partida de uma vez'>"+(AI.ready() ? (all ? "Continuar com IA" : "Comentar com IA") : "Usar IA")+"</button>" : "")+
     "<button type='button' id='cVoice' aria-pressed='"+COACH.voice+"' title='Ler os comentários em voz alta'>Voz</button></span></div>"+
-    "<p>"+coachHTML()+"</p>"+(ai ? "<p class='ai'><span class='tag ai'>IA</span> "+esc(ai)+"</p>" : "")+"<p class='ai muted' id='cAIMsg' hidden></p>";
+    (COACH.voice ? voiceControls() : "")+
+    (ai ? "<p class='say'><span class='tag ai'>IA</span> "+esc(ai)+"</p>" : "<p class='say'>"+coachHTML()+"</p>")+
+    "<p class='ai muted' id='cAIMsg'"+(busy ? "" : " hidden")+">"+(busy ? "A IA está comentando a partida…" : "")+"</p>";
   if(key !== COACH.last){ COACH.last = key; speakCoach(); }
+}
+
+/* ---------- voz: escolhe a voz mais natural do aparelho ---------- */
+const VOICE = { list: [], name: LS.get("coachVoiceName", "") };
+function voiceScore(v){
+  let s = 0;
+  if(/^pt[-_]BR/i.test(v.lang)) s += 20; else if(/^pt/i.test(v.lang)) s += 8;
+  if(/natural|neural|premium|enhanced|aprimorad|avançad|online/i.test(v.name)) s += 15;
+  if(/google/i.test(v.name)) s += 8;
+  if(/luciana|francisca|thalita|antonio|felipe|fernanda/i.test(v.name)) s += 4;
+  if(/compact|espeak/i.test(v.name)) s -= 10;
+  return s;
+}
+function loadVoices(){
+  if(!window.speechSynthesis) return;
+  VOICE.list = speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)).sort((a, b) => voiceScore(b) - voiceScore(a));
+}
+if(window.speechSynthesis){ loadVoices(); speechSynthesis.addEventListener("voiceschanged", () => { loadVoices(); if(COACH.on && COACH.voice){ const l = COACH.last; renderCoach(); COACH.last = l; } }); }
+function pickVoice(){ return VOICE.list.find(v => v.name === VOICE.name) || VOICE.list[0] || null; }
+function voiceControls(){
+  if(!window.speechSynthesis) return "<p class='muted'>Este navegador não tem leitura em voz alta.</p>";
+  const cur = pickVoice();
+  return "<div class='vc'><label class='sr' for='cVoiceSel'>Voz</label><select id='cVoiceSel'>"+
+    (VOICE.list.length ? VOICE.list.map(v => "<option"+(cur && v.name === cur.name ? " selected" : "")+">"+esc(v.name)+"</option>").join("") : "<option>Voz padrão</option>")+
+    "</select><details><summary>Voz robótica?</summary>O app usa as vozes instaladas no aparelho. Para uma voz mais natural: no <b>iPhone</b>, Ajustes › Acessibilidade › Conteúdo Falado › Vozes › Português (Brasil) e baixe uma voz <b>Aprimorada</b> ou <b>Premium</b>. No <b>Android</b>, Configurações › Texto para fala › Google, instale Português (Brasil) e escolha uma voz de alta qualidade. No computador, o Edge tem vozes “Online (Natural)”. Depois escolha a voz aqui.</details></div>";
+}
+/* texto falado: lances por extenso, sem símbolos nem números de avaliação */
+function speakable(txt){
+  const P = { R: "rei", D: "dama", T: "torre", B: "bispo", C: "cavalo" };
+  const word = s => { s = s.replace(/[+#]/g, "");
+    if(/^O-O-O/.test(s)) return "roque grande"; if(/^O-O/.test(s)) return "roque pequeno";
+    const m = s.match(/^([RDTBC])?([a-h]?[1-8]?)(x)?([a-h][1-8])(=[DTBC])?$/); if(!m) return s;
+    return (m[1] ? P[m[1]] : "peão")+(m[3] ? " toma em " : " ")+m[4][0]+" "+m[4][1]+(m[5] ? ", promove a "+P[m[5][1]] : ""); };
+  return txt.replace(/\b(em|de|para) ([a-h])([1-8])\b/g, "$1 $2 $3").replace(/\b\d+\.(\.\.)?(?=[A-Za-zO])/g, "").replace(/\((?:[+−-]?\d+,\d|[+−-]?#\d+|0,0|1-0|0-1)\)/g, "")
+    .replace(/(^|[\s(])(O-O(?:-O)?|[RDTBC]?[a-h]?[1-8]?x?[a-h][1-8](?:=[DTBC])?)[+#]?(?=[\s.,;:!?)]|$)/g, (a, pre, s) => pre+word(s))
+    .replace(/\s+/g, " ").trim();
 }
 function speakCoach(){
   if(!COACH.voice || !window.speechSynthesis) return;
   speechSynthesis.cancel();
-  const txt = Array.from($("#coachBox").querySelectorAll("p:not([hidden])")).map(p => p.textContent).join(" ")
-    .replace(/^IA /, "").replace(/(\d+)\.\.\.|(\d+)\./g, "").replace(/\bR(?=[a-h]?x?[a-h][1-8])/g, "Rei ").replace(/\bD(?=[a-h]?x?[a-h][1-8])/g, "Dama ")
-    .replace(/\bT(?=[a-h1-8]?x?[a-h][1-8])/g, "Torre ").replace(/\bC(?=[a-h1-8]?x?[a-h][1-8])/g, "Cavalo ").replace(/\bB(?=[a-h1-8]?x?[a-h][1-8])/g, "Bispo ")
-    .replace(/x(?=[a-h][1-8])/g, " captura ").replace(/O-O-O/g, "roque grande").replace(/O-O/g, "roque pequeno").replace(/[+#](?=\W|$)/g, "");
-  const u = new SpeechSynthesisUtterance(txt); u.lang = "pt-BR"; u.rate = 1.05;
-  speechSynthesis.speak(u);
-}
-async function coachAI(){
-  if(!AI.ready()){ openAI(); return; }
-  const g = S.g, k = S.ply, id = g.meta.id, mv = S.an.moves[k-1], p = g.plies[k-1], me = g.meta.color;
-  const msg = $("#cAIMsg"), btn = $("#cAI"); if(btn) btn.disabled = true;
-  msg.hidden = false; msg.textContent = "A IA está comentando…";
-  const prev = g.plies.slice(Math.max(0, k-9), k).map(x => moveLabel(x.ply, x.san)).join(" ");
-  const e0 = S.ev[k-1], e1 = S.ev[k];
-  let f = "Partida: "+g.meta.white+" (brancas) x "+g.meta.black+" (pretas). O aluno jogou de "+colorName(me)+".\n";
-  f += "Lances recentes: "+prev+"\n";
-  f += "Lance a comentar: "+moveLabel(k, p.san)+", jogado pelas "+colorName(p.color)+(p.color === me ? " (o aluno)" : " (o adversário)")+", fase: "+mv.phase+".\n";
-  f += "Avaliação antes: "+fmtEval(e0)+"; depois: "+fmtEval(e1)+" (do ponto de vista das brancas). Chance de vitória de quem jogou: "+mv.wb.toFixed(0)+"% → "+mv.wa.toFixed(0)+"%.\n";
-  if(mv.cls) f += "Classificação: "+CLS[mv.cls].name+".\n";
-  if(mv.reason) f += "Motivo detectado: "+mv.reason.text+".\n";
-  if(e0 && e0.pv && e0.pv.length){ const L = pvToLine(g.fens[k-1], e0.pv, 5); f += "Melhor linha da Stockfish nessa posição: "+lineText(k, L.sans)+".\n"; }
-  if(e1 && e1.pv && e1.pv.length && k < g.plies.length){ const L = pvToLine(g.fens[k], e1.pv, 4); f += "Melhor continuação agora: "+lineText(k+1, L.sans)+".\n"; }
-  if(mv.punish) f += "Este lance aproveitou o erro anterior do outro lado.\n";
-  if(mv.missed) f += "Este lance deixou de aproveitar o erro anterior do outro lado.\n";
-  const sys = "Você é um treinador de xadrez brasileiro comentando, lance a lance, a partida do seu aluno, como um comentarista ao lado dele. "+
-    "Escreva em português do Brasil, falando com o aluno (\"você\"), em 2 a 4 frases curtas e naturais, sem títulos, sem listas e sem markdown. "+
-    "Explique a ideia do lance (o que ele ameaça, defende ou deixa de fazer) e, se foi um erro, o que era melhor e por quê. "+
-    "Use somente os fatos fornecidos; não invente lances nem variantes. Escreva lances em notação portuguesa (R, D, T, B, C).";
-  try{
-    const r = await AI.ask(sys, f, t => msg.textContent = "A IA está comentando: "+t);
-    const txt = r.text.replace(/\*\*/g, "").trim();
-    LS.set("cm:"+id+":"+k, txt);
-    if(S.g && S.g.meta.id === id && S.ply === k){ COACH.last = ""; renderCoach(); }
-  }catch(e){
-    msg.innerHTML = "<span class='err'>"+(/demand|overload|unavailable|quota|rate|429|503/i.test(e.message) ? "A IA gratuita está sobrecarregada agora; tente de novo em alguns minutos." : "A IA não respondeu ("+esc(e.message)+").")+"</span>";
-    if(btn) btn.disabled = false;
-  }
+  const el = $("#coachBox .say"); if(!el) return;
+  const txt = speakable(el.textContent.replace(/^IA\s+/, ""));
+  const v = pickVoice();
+  // frase a frase: pausas mais naturais (e evita o corte de falas longas no Chrome)
+  (txt.match(/[^.!?]+[.!?]*/g) || []).forEach(s => {
+    if(!s.trim()) return;
+    const u = new SpeechSynthesisUtterance(s.trim()); u.lang = v ? v.lang : "pt-BR"; if(v) u.voice = v; u.rate = 1; u.pitch = 1;
+    speechSynthesis.speak(u);
+  });
 }
 
 /* ============================================================
@@ -4901,9 +5124,10 @@ $("#text").addEventListener("click", mvClick);
 $("#posInfo").addEventListener("click", mvClick);
 $("#coachBox").addEventListener("click", e => {
   if(e.target.id === "cVoice"){ COACH.voice = !COACH.voice; LS.set("coachVoice", COACH.voice); if(!COACH.voice && window.speechSynthesis) speechSynthesis.cancel(); COACH.last = ""; renderCoach(); return; }
-  if(e.target.id === "cAI") return coachAI();
+  if(e.target.id === "cAI") return coachAIAll();
   mvClick(e);
 });
+$("#coachBox").addEventListener("change", e => { if(e.target.id === "cVoiceSel"){ VOICE.name = e.target.value; LS.set("coachVoiceName", VOICE.name); COACH.last = ""; renderCoach(); } });
 $("#bCoach").onclick = () => { COACH.on = !COACH.on; LS.set("coach", COACH.on); if(!COACH.on && window.speechSynthesis) speechSynthesis.cancel(); COACH.last = ""; renderCoach(); fitBoard(); };
 /* deslizar o dedo no tabuleiro: para a esquerda = próximo lance, para a direita = anterior */
 (() => {
