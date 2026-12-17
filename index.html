@@ -76,6 +76,22 @@ input::placeholder{color:#8d8a85}
 #instBtn:hover{background:var(--green-d)}
 @media (max-width:600px){#instBtn{padding:6px 10px}}
 
+/* ---------- mini-tabuleiro flutuante (celular) ---------- */
+#peek{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel2);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.5);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-start}
+#peek[hidden]{display:none}
+#pkBoard{flex:none;width:min(58vw,40vh)}
+#pkBoard .board{width:100%;height:auto;aspect-ratio:1;box-shadow:none}
+#pkBoard .co{font-size:8px}
+#peek .pkside{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;height:min(58vw,40vh)}
+#pkInfo{font-size:13px;line-height:1.45;overflow:auto;flex:1}
+#pkInfo .ic{vertical-align:middle;margin-right:4px}
+#peek .pkrow{display:flex;gap:6px}
+#peek .pkrow .iconbtn{flex:1;justify-content:center;padding:8px 0}
+#peek .pkbig{font-size:13px;padding:7px 8px;justify-content:center}
+body.peeking{padding-bottom:calc(min(58vw,40vh) + 30px)}
+@media (min-width:901px){#peek{display:none!important}body.peeking{padding-bottom:0}}
+@media print{#peek{display:none!important}}
+
 /* ---------- grade principal ---------- */
 main{max-width:1600px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:auto minmax(340px,1fr);gap:20px;align-items:start}
 @media (max-width:900px){main{grid-template-columns:1fr;gap:12px;margin-top:8px;padding:0 8px}}
@@ -337,6 +353,18 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
 </main>
 <footer>Peças: conjunto “cburnett” de Colin M. L. Burnett (licença GPL). Avaliações: Stockfish (GPL), executada no seu navegador. Partidas: APIs públicas do Chess.com e do Lichess.</footer>
 
+<div id="peek" role="region" aria-label="Mini-tabuleiro do lance" hidden>
+  <div id="pkBoard" role="img"></div>
+  <div class="pkside">
+    <div id="pkInfo" aria-live="polite"></div>
+    <div class="pkrow">
+      <button type="button" class="iconbtn" id="pkPrev" aria-label="Lance anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5 8.4 12l7 7 1.4-1.4L11.2 12l5.6-5.6z"/></svg></button>
+      <button type="button" class="iconbtn" id="pkNext" aria-label="Próximo lance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5 7.2 6.4l5.6 5.6-5.6 5.6L8.6 19l7-7z"/></svg></button>
+      <button type="button" class="iconbtn" id="pkClose" aria-label="Fechar o mini-tabuleiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button>
+    </div>
+    <button type="button" class="iconbtn pkbig" id="pkBig">Ir ao tabuleiro grande</button>
+  </div>
+</div>
 <dialog id="aiDlg" aria-labelledby="aiTitle">
   <h2 id="aiTitle">IA para o texto da análise</h2>
   <p class="muted">A IA reescreve, em linguagem humana, o que a Stockfish calculou. Sem chave, o app usa um texto automático montado por regras. A chave fica salva apenas neste navegador.</p>
@@ -4439,6 +4467,7 @@ function drawBoard(animate){
         info += "<span class='muted' style='flex-basis:100%'>Era melhor <button type='button' class='mv alt' data-alt='"+S.ply+"'>"+esc(moveLabel(S.ply, k.bestSan))+"</button></span>";
     }
   }
+  S.view = { fen, lm, alt, arrow, badge, info };
   $("#sqs").innerHTML = squaresHTML(S.flip, lm, alt);
   placePieces(fen, S.flip, animate);
   $("#arr").innerHTML = arrow ? arrowPath(arrow, S.flip) : "";
@@ -4458,6 +4487,7 @@ function drawBoard(animate){
   document.querySelectorAll("#text .mv.on").forEach(a => a.classList.remove("on"));
   drawGraphCursor();
   renderCoach();
+  renderPeek();
 }
 function scrollMoveIntoView(){
   const cur = document.querySelector("#moves .mb[aria-current=true]"), box = document.querySelector("#moves .mlist");
@@ -5129,11 +5159,44 @@ $("#graph").addEventListener("click", e => {
 });
 function mvClick(e){
   const a = e.target.closest(".mv"); if(!a) return;
+  const fromText = !!a.closest("#text, #peek");
+  if(fromText && window.innerWidth <= 900) PEEK.open = true;
   if(a.dataset.alt) showAlt(+a.dataset.alt); else show(+a.dataset.ply);
   if(a.closest("#text")) a.classList.add("on");
-  if(window.innerWidth <= 900) $("#left").scrollIntoView({ behavior: "smooth" });
+  if(window.innerWidth <= 900 && !fromText) $("#left").scrollIntoView({ behavior: "smooth" });
+  // o lance tocado não pode ficar escondido atrás do mini-tabuleiro
+  if(PEEK.open && a.closest("#text")) requestAnimationFrame(() => {
+    const top = $("#peek").getBoundingClientRect().top, r = a.getBoundingClientRect();
+    if(r.bottom > top - 12) scrollBy({ top: r.bottom - top + 60, behavior: "smooth" });
+  });
 }
+/* ---------- mini-tabuleiro flutuante (celular): ver o lance sem sair do texto ---------- */
+const PEEK = { open: false };
+function renderPeek(){
+  const box = $("#peek");
+  if(!box) return;
+  const on = PEEK.open && S.g && S.view && window.innerWidth <= 900;
+  box.hidden = !on; document.body.classList.toggle("peeking", !!on);
+  if(!on) return;
+  const v = S.view;
+  let pcs = "";
+  parseFen(v.fen).forEach(p => { const [x, y] = sqXY(p.sq, S.flip); pcs += "<img class='pc' alt='' src='"+PIECES[p.key]+"' style='transform:translate("+x*100+"%,"+y*100+"%)'>"; });
+  $("#pkBoard").innerHTML = "<div class='board'><div class='sqs'>"+squaresHTML(S.flip, v.lm, v.alt)+"</div><div class='pcs'>"+pcs+"</div>"+
+    "<svg class='arr' viewBox='0 0 8 8' aria-hidden='true'>"+(v.arrow ? arrowPath(v.arrow, S.flip) : "")+"</svg><div class='pkbadges' aria-hidden='true'>"+v.badge+"</div></div>";
+  $("#pkInfo").innerHTML = v.info;
+  $("#pkBoard").setAttribute("aria-label", $("#board").getAttribute("aria-label") || "Tabuleiro");
+}
+function closePeek(){ PEEK.open = false; renderPeek(); }
 $("#text").addEventListener("click", mvClick);
+$("#peek").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.id === "pkPrev") return step(-1);
+  if(b.id === "pkNext") return step(1);
+  if(b.id === "pkClose") return closePeek();
+  if(b.id === "pkBig"){ closePeek(); return $("#left").scrollIntoView({ behavior: "smooth" }); }
+  mvClick(e);
+});
+addEventListener("resize", renderPeek);
 $("#posInfo").addEventListener("click", mvClick);
 $("#coachBox").addEventListener("click", e => {
   if(e.target.id === "cVoice"){ COACH.voice = !COACH.voice; LS.set("coachVoice", COACH.voice); if(!COACH.voice && window.speechSynthesis) speechSynthesis.cancel(); COACH.last = ""; renderCoach(); return; }
