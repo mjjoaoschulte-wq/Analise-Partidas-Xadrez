@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Analisador de partidas</title>
+<meta name="theme-color" content="#262522">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Xadrez">
+<script src="pwa.js" defer></script>
 <style>
 :root{
   --bg:#302e2b; --panel:#262522; --panel2:#1f1e1b; --line:#3d3a36; --ink:#f2f1ef; --muted:#b8b5b0;
@@ -62,6 +71,10 @@ input::placeholder{color:#8d8a85}
   #dlMsg:empty{display:none}
   #dlMsg{flex-basis:100%}
 }
+
+#instBtn{background:var(--green);color:#fff;font-weight:600}
+#instBtn:hover{background:var(--green-d)}
+@media (max-width:600px){#instBtn{padding:6px 10px}}
 
 /* ---------- grade principal ---------- */
 main{max-width:1600px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:auto minmax(340px,1fr);gap:20px;align-items:start}
