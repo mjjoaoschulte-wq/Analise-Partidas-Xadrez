@@ -92,6 +92,44 @@ body.peeking{padding-bottom:calc(min(58vw,40vh) + 30px)}
 @media (min-width:901px){#peek{display:none!important}body.peeking{padding-bottom:0}}
 @media print{#peek{display:none!important}}
 
+/* ---------- momentos-chave ---------- */
+#keyM{margin:14px 0 4px}
+#keyM h3{margin:0 0 4px;font-size:16px;color:#ffd34d}
+#keyM p{margin:0 0 6px;font-size:13px}
+.keyl{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.keyl li{line-height:1.5}
+.keyl .ic{vertical-align:middle;margin-right:4px}
+b.down{color:#fa7a6a} b.up{color:#a6d27a}
+/* ---------- treino ---------- */
+#trDlg{max-width:480px}
+#trDlg .trtop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#trDlg .trtop h2{margin:0;flex:1}
+#trDlg .trtop select{width:auto;max-width:60%}
+#trTask{font-size:14px;line-height:1.45;margin:4px 0 8px}
+#trBoard{width:min(100%,52vh,440px);margin:0 auto;cursor:pointer}
+#trBoard .board{width:100%;height:auto;aspect-ratio:1;touch-action:manipulation}
+.trmarks{position:absolute;inset:0;pointer-events:none;z-index:1}
+.trmarks div{position:absolute;width:12.5%;height:12.5%}
+.trsel{background:rgba(255,211,77,.55)}
+.trdot::after{content:"";position:absolute;left:36%;top:36%;width:28%;height:28%;border-radius:50%;background:rgba(0,0,0,.28)}
+.trcap{box-shadow:inset 0 0 0 4px rgba(0,0,0,.3);border-radius:50%}
+.trhint{background:rgba(255,211,77,.75);animation:trp 1s ease-in-out infinite alternate}
+@keyframes trp{from{opacity:.4}to{opacity:1}}
+#trMsg{min-height:44px;margin:8px 0;font-size:14px;line-height:1.45}
+#trDlg .trbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#trCount{font-size:13px}
+/* ---------- escolha da IA ---------- */
+.aipick{border:0;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.aipick legend{font-size:13px;font-weight:700;margin-bottom:4px;padding:0}
+.aicard{margin:0!important;display:block!important;cursor:pointer}
+.aicard input{position:absolute;opacity:0;width:1px;height:1px}
+.aicard span{display:flex;flex-direction:column;gap:2px;height:100%;border:2px solid #57534d;border-radius:10px;padding:8px;font-weight:700;font-size:14px}
+.aicard small{font-weight:400;font-size:11.5px;color:var(--muted)}
+.aicard input:checked + span{border-color:var(--green);background:rgba(129,182,76,.15)}
+.aicard input:focus-visible + span{outline:2px solid var(--focus);outline-offset:2px}
+.chk{display:flex!important;gap:8px;align-items:flex-start;font-weight:400!important;font-size:13.5px!important;cursor:pointer}
+.chk input{width:auto!important;margin-top:3px}
+
 /* ---------- grade principal ---------- */
 main{max-width:1600px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:auto minmax(340px,1fr);gap:20px;align-items:start}
 @media (max-width:900px){main{grid-template-columns:1fr;gap:12px;margin-top:8px;padding:0 8px}}
@@ -135,7 +173,8 @@ main{max-width:1600px;margin:16px auto;padding:0 16px;display:grid;grid-template
 @media (prefers-reduced-motion:reduce){.pc,.evalbar .w{transition:none!important}}
 
 /* ---------- controles ---------- */
-.ctrl{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.ctrl{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}
+.ctrl .iconbtn:disabled{opacity:.4;cursor:default}
 .ctrl .iconbtn[aria-pressed=true]{background:var(--green);color:#16210d}
 .ctrl .iconbtn{justify-content:center;padding:8px;height:42px}
 .ctrl svg{width:22px;height:22px}
@@ -300,6 +339,7 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
       <button class="iconbtn" id="bEnd" aria-label="Ir para o fim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM6 5l8.5 7L6 19z"/></svg></button>
       <button class="iconbtn" id="bFlip" aria-label="Girar o tabuleiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4V9h10V7H7zm10 8v3H7v2h10v3l4-4z"/></svg></button>
       <button class="iconbtn" id="bCoach" aria-pressed="false" aria-label="Comentarista: comenta cada lance" title="Comentarista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 5v2h10V8zm0 4v2h7v-2z"/></svg></button>
+      <button class="iconbtn" id="bKey" aria-label="Pular para o próximo momento-chave" title="Momentos-chave" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg></button>
     </div>
   </section>
 
@@ -341,6 +381,8 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
       <div id="anOut" hidden>
         <div class="acc" id="acc"></div>
         <table class="sum" id="sum"></table>
+        <div id="keyM"></div>
+        <div class="row2" style="margin-bottom:8px"><button class="btn" id="trBtn" type="button">Treinar meus erros</button></div>
         <div class="row2">
           <button class="btn" id="aiGen" type="button">Gerar texto com IA</button>
           <button class="btn ghost" id="pdfBtn" type="button">Exportar PDF</button>
@@ -368,23 +410,45 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
 <dialog id="aiDlg" aria-labelledby="aiTitle">
   <h2 id="aiTitle">IA para o texto da análise</h2>
   <p class="muted">A IA reescreve, em linguagem humana, o que a Stockfish calculou. Sem chave, o app usa um texto automático montado por regras. A chave fica salva apenas neste navegador.</p>
-  <label for="aiProv">Serviço principal</label>
-  <select id="aiProv">
-    <option value="gemini">Google Gemini (camada gratuita)</option>
-    <option value="groq">Groq (camada gratuita)</option>
-    <option value="none">Nenhum: só texto automático</option>
-  </select>
-  <label for="aiKeyGem">Chave do Google Gemini</label>
+  <fieldset class="aipick">
+    <legend>Qual IA usar</legend>
+    <label class="aicard"><input type="radio" name="aiProvR" value="gemini"><span>Google Gemini<small id="stGem"></small></span></label>
+    <label class="aicard"><input type="radio" name="aiProvR" value="groq"><span>Groq<small id="stGroq"></small></span></label>
+    <label class="aicard"><input type="radio" name="aiProvR" value="none"><span>Sem IA<small>só o texto automático</small></span></label>
+  </fieldset>
+  <div id="aiGemBox">
+  <label for="aiKeyGem">Chave do Google Gemini <span class="muted" id="aiGemOpt">(reserva, opcional)</span></label>
   <input id="aiKeyGem" type="password" placeholder="Cole aqui a chave do Gemini" autocomplete="off" aria-describedby="hGem">
   <div id="hGem" class="muted">Grátis em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (entre com sua conta Google e clique em “Create API key”).</div>
-  <label for="aiKeyGroq">Chave do Groq <span class="muted">(opcional, usada como reserva)</span></label>
+  </div>
+  <div id="aiGroqBox">
+  <label for="aiKeyGroq">Chave do Groq <span class="muted" id="aiGroqOpt">(reserva, opcional)</span></label>
   <input id="aiKeyGroq" type="password" placeholder="Cole aqui a chave do Groq" autocomplete="off" aria-describedby="hGroq">
-  <div id="hGroq" class="muted">Grátis em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>. Se o serviço principal estiver ocupado, o app tenta o outro sozinho.</div>
-  <label for="aiModel">Modelo preferido <span class="muted">(opcional)</span></label>
-  <input id="aiModel" type="text" autocomplete="off" placeholder="automático">
+  <div id="hGroq" class="muted">Grátis em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</div>
+  </div>
+  <div id="aiFbRow"><label class="chk"><input type="checkbox" id="aiFb"> Se a IA escolhida estiver ocupada, usar a outra (precisa da chave dela)</label></div>
+  <div id="aiModelRow">
+  <label for="aiModel">Modelo</label>
+  <select id="aiModel"></select>
+  </div>
   <div class="row2" style="margin-top:16px;justify-content:flex-end">
+    <button class="btn ghost" id="aiTest" type="button" style="margin-right:auto">Testar</button>
     <button class="btn ghost" id="aiCancel" type="button">Cancelar</button>
     <button class="btn" id="aiSave" type="button">Salvar</button>
+  </div>
+  <div id="aiTestMsg" class="muted" role="status" aria-live="polite" style="margin-top:8px"></div>
+</dialog>
+<dialog id="trDlg" aria-labelledby="trTitle">
+  <div class="trtop"><h2 id="trTitle">Treino</h2><label class="sr" for="trScope">Quais posições</label><select id="trScope"></select></div>
+  <div id="trTask"></div>
+  <div id="trBoard" role="img"></div>
+  <div id="trMsg" role="status" aria-live="polite"></div>
+  <div class="trbtns">
+    <span id="trCount" class="muted" style="margin-right:auto;align-self:center"></span>
+    <button class="btn ghost" id="trHint" type="button">Dica</button>
+    <button class="btn ghost" id="trShow" type="button">Ver resposta</button>
+    <button class="btn" id="trNext" type="button" hidden>Próxima</button>
+    <button class="btn ghost" id="trClose" type="button">Fechar</button>
   </div>
 </dialog>
 <div id="print"></div>
@@ -4484,7 +4548,7 @@ function drawBoard(animate){
   playerBars(fen);
   document.querySelectorAll("#moves .mb").forEach(el => el.setAttribute("aria-current", !S.vari && +el.dataset.ply === S.ply));
   scrollMoveIntoView();
-  document.querySelectorAll("#text .mv.on").forEach(a => a.classList.remove("on"));
+  document.querySelectorAll("#text .mv.on, #keyM .mv.on").forEach(a => a.classList.remove("on"));
   drawGraphCursor();
   renderCoach();
   renderPeek();
@@ -4588,6 +4652,7 @@ function renderStats(){
     t += "<tr><th scope='row'>"+icon(c)+CLS_UI[c].label+"</th><td class='tx-"+c+"'>"+(cnt.w[c]||0)+"</td><td class='tx-"+c+"'>"+(cnt.b[c]||0)+"</td></tr>";
   });
   $("#sum").innerHTML = t+"</tbody>";
+  renderKeyMoments(); saveTrain();
 }
 function drawGraph(){
   const ev = S.ev, n = ev.length - 1, svg = $("#graph");
@@ -4679,7 +4744,7 @@ const AI = {
   name: { gemini: "Gemini", groq: "Groq" },
   cfg(){
     const c = LS.get("ai", {}) || {}, keys = c.keys || {};
-    return { prov: c.prov || "gemini", model: c.model || "",
+    return { prov: c.prov || "gemini", model: c.model || "", fb: c.fb !== false,
       keys: { gemini: keys.gemini || (c.prov !== "groq" && c.key) || "", groq: keys.groq || (c.prov === "groq" && c.key) || "" } };
   },
   ready(){ const c = this.cfg(); return c.prov !== "none" && !!(c.keys.gemini || c.keys.groq); },
@@ -4705,6 +4770,7 @@ const AI = {
   /* status: 429/500/502/503/504 = ocupado (tenta de novo); 404/400 de modelo = pula; 401/403 = chave ruim (troca de serviço) */
   async ask(sys, user, onStatus){
     const c = this.cfg(), order = c.prov === "groq" ? ["groq", "gemini"] : ["gemini", "groq"];
+    if(!c.fb) order.length = 1;           // usuário escolheu usar só a IA principal
     const errors = [];
     for(const prov of order){
       const key = c.keys[prov]; if(!key) continue;
@@ -4750,11 +4816,44 @@ async function genAI(){
       (!AI.cfg().keys.groq || !AI.cfg().keys.gemini ? "<br><span class='muted'>Dica: cadastre também a chave do outro serviço em Configurar IA; o app troca sozinho quando um estiver ocupado.</span>" : "");
   }finally{ $("#aiGen").disabled = false; }
 }
+function aiProvSel(){ const r = document.querySelector("input[name=aiProvR]:checked"); return r ? r.value : "gemini"; }
+function aiForm(keepModel){
+  const prov = aiProvSel(), fb = $("#aiFb").checked, none = prov === "none";
+  $("#aiGemBox").hidden = none || !(prov === "gemini" || fb);
+  $("#aiGroqBox").hidden = none || !(prov === "groq" || fb);
+  // a chave da IA escolhida aparece primeiro; a outra é a reserva
+  if(prov === "groq") $("#aiGemBox").before($("#aiGroqBox")); else $("#aiGroqBox").before($("#aiGemBox"));
+  $("#aiGemOpt").hidden = prov === "gemini"; $("#aiGroqOpt").hidden = prov === "groq";
+  $("#aiFbRow").hidden = $("#aiModelRow").hidden = $("#aiTest").hidden = none;
+  $("#stGem").textContent = $("#aiKeyGem").value.trim() ? "chave salva ✓" : "precisa de chave";
+  $("#stGroq").textContent = $("#aiKeyGroq").value.trim() ? "chave salva ✓" : "precisa de chave";
+  if(!none){
+    const cur = keepModel != null ? keepModel : $("#aiModel").value, list = AI.models[prov].slice();
+    if(cur && list.indexOf(cur) < 0 && keepModel != null) list.unshift(cur);
+    $("#aiModel").innerHTML = "<option value=''>Automático (o app escolhe e troca se estiver ocupado)</option>"+list.map(m => "<option>"+esc(m)+"</option>").join("");
+    $("#aiModel").value = list.indexOf(cur) >= 0 ? cur : "";
+  }
+  $("#aiTestMsg").textContent = "";
+}
 function openAI(){
   const c = AI.cfg();
-  $("#aiProv").value = c.prov; $("#aiKeyGem").value = c.keys.gemini; $("#aiKeyGroq").value = c.keys.groq; $("#aiModel").value = c.model;
+  document.querySelectorAll("input[name=aiProvR]").forEach(r => r.checked = r.value === c.prov);
+  $("#aiKeyGem").value = c.keys.gemini; $("#aiKeyGroq").value = c.keys.groq; $("#aiFb").checked = c.fb;
+  aiForm(c.model);
   $("#aiDlg").showModal();
 }
+document.querySelectorAll("input[name=aiProvR]").forEach(r => r.addEventListener("change", () => aiForm("")));
+$("#aiFb").addEventListener("change", () => aiForm());
+$("#aiKeyGem").addEventListener("input", () => aiForm()); $("#aiKeyGroq").addEventListener("input", () => aiForm());
+$("#aiTest").addEventListener("click", async () => {
+  const prov = aiProvSel(), key = (prov === "groq" ? $("#aiKeyGroq") : $("#aiKeyGem")).value.trim(), out = $("#aiTestMsg");
+  if(!key){ out.innerHTML = "<span class='err'>Cole a chave primeiro.</span>"; return; }
+  const model = $("#aiModel").value || AI.models[prov][0];
+  out.textContent = "Testando "+AI.name[prov]+" ("+model+")…"; $("#aiTest").disabled = true;
+  try{ await AI.call(prov, key, model, "Responda apenas com a palavra ok.", "ok?"); out.innerHTML = "<b class='up'>Funcionou ✓</b> "+esc(AI.name[prov])+" respondeu.";
+  }catch(e){ out.innerHTML = "<span class='err'>Não funcionou: "+esc(e.status === 401 || e.status === 403 || /API key/i.test(e.message) ? "a chave parece errada." : e.status === 429 || e.status >= 500 ? "o serviço está ocupado agora, tente mais tarde." : e.message)+"</span>"; }
+  finally{ $("#aiTest").disabled = false; }
+});
 $("#aiMsg").addEventListener("click", e => { if(e.target.id === "aiRetry") genAI(); });
 
 /* ============================================================
@@ -5159,13 +5258,13 @@ $("#graph").addEventListener("click", e => {
 });
 function mvClick(e){
   const a = e.target.closest(".mv"); if(!a) return;
-  const fromText = !!a.closest("#text, #peek");
+  const fromText = !!a.closest("#text, #peek, #keyM");
   if(fromText && window.innerWidth <= 900) PEEK.open = true;
   if(a.dataset.alt) showAlt(+a.dataset.alt); else show(+a.dataset.ply);
-  if(a.closest("#text")) a.classList.add("on");
+  if(a.closest("#text, #keyM")) a.classList.add("on");
   if(window.innerWidth <= 900 && !fromText) $("#left").scrollIntoView({ behavior: "smooth" });
   // o lance tocado não pode ficar escondido atrás do mini-tabuleiro
-  if(PEEK.open && a.closest("#text")) requestAnimationFrame(() => {
+  if(PEEK.open && a.closest("#text, #keyM")) requestAnimationFrame(() => {
     const top = $("#peek").getBoundingClientRect().top, r = a.getBoundingClientRect();
     if(r.bottom > top - 12) scrollBy({ top: r.bottom - top + 60, behavior: "smooth" });
   });
@@ -5241,9 +5340,202 @@ $("#pdfBtn").addEventListener("click", exportPDF);
 $("#aiBtn").addEventListener("click", openAI);
 $("#aiCancel").onclick = () => $("#aiDlg").close();
 $("#aiSave").onclick = () => {
-  LS.set("ai", { prov: $("#aiProv").value, keys: { gemini: $("#aiKeyGem").value.trim(), groq: $("#aiKeyGroq").value.trim() }, model: $("#aiModel").value.trim() });
+  const prov = aiProvSel();
+  LS.set("ai", { prov, keys: { gemini: $("#aiKeyGem").value.trim(), groq: $("#aiKeyGroq").value.trim() }, model: prov === "none" ? "" : $("#aiModel").value, fb: $("#aiFb").checked });
   $("#aiDlg").close(); syncAIBtn();
 };
+/* ============================================================
+   Momentos-chave: os lances em que a chance de vitória mais mudou
+   ============================================================ */
+function keyMoments(){
+  const ev = S.ev, g = S.g; if(!ev || !g || !S.an) return [];
+  const out = [];
+  for(let k = 1; k < ev.length; k++){
+    const sw = winW(ev[k]) - winW(ev[k-1]);
+    if(Math.abs(sw) >= 12) out.push({ ply: k, sw });
+  }
+  return out.sort((a, b) => Math.abs(b.sw) - Math.abs(a.sw)).slice(0, 4).sort((a, b) => a.ply - b.ply);
+}
+function renderKeyMoments(){
+  const box = $("#keyM"); if(!box) return;
+  S.keys = keyMoments();
+  $("#bKey").disabled = !S.keys.length;
+  if(!S.keys.length){ box.innerHTML = "<h3>Momentos-chave</h3><p class='muted'>Partida equilibrada: nenhum lance mudou muito a chance de vitória.</p>"; return; }
+  const me = S.g.meta.color;
+  box.innerHTML = "<h3>Momentos-chave</h3><p class='muted'>Os lances que decidiram a partida. Toque para ver no tabuleiro, ou use a estrela <span aria-hidden='true'>★</span> embaixo do tabuleiro para pular de um a outro.</p><ol class='keyl'>"+
+    S.keys.map(x => {
+      const p = S.g.plies[x.ply-1], m = S.an.moves[x.ply-1];
+      const b = Math.round(winFor(S.ev[x.ply-1], me)), a = Math.round(winFor(S.ev[x.ply], me));
+      const mine = p.color === me;
+      const who = mine ? "Seu lance" : "Lance do adversário";
+      const tag = m && m.cls && CLS_UI[m.cls] ? icon(m.cls) : "";
+      const alt = m && m.bestSan && (m.cls === "blunder" || m.cls === "mistake" || m.cls === "inacc")
+        ? " Melhor era <button type='button' class='mv alt' data-alt='"+x.ply+"'>"+esc(moveLabel(x.ply, m.bestSan))+"</button>." : "";
+      return "<li>"+tag+"<button type='button' class='mv' data-ply='"+x.ply+"'>"+esc(moveLabel(x.ply, p.san))+"</button> "+
+        "<span class='muted'>"+who+": sua chance de vitória foi de "+b+"% para <b class='"+(a < b ? "down" : "up")+"'>"+a+"%</b>.</span>"+alt+"</li>";
+    }).join("")+"</ol>";
+}
+function nextKey(){
+  if(!S.keys || !S.keys.length) return;
+  const cur = S.vari ? S.vari.base : S.ply;
+  const k = S.keys.find(x => x.ply > cur) || S.keys[0];
+  show(k.ply);
+}
+
+/* ============================================================
+   Treino com seus erros: cada erro (seu) vira um exercício
+   "ache o melhor lance". Errou? Volta para o fim da fila.
+   Guardado em localStorage "xs-train" (até 300 posições).
+   ============================================================ */
+const TRAIN = { list: LS.get("train", []) || [], q: [], cur: null, sel: null, first: true, hits: 0, total: 0, busy: false, flip: false };
+function saveTrain(){
+  const g = S.g, a = S.an, ev = S.ev; if(!g || !a || !ev) return;
+  const me = g.meta.color, opp = me === "w" ? g.meta.black : g.meta.white;
+  let changed = false;
+  a.moves.forEach(m => {
+    if(m.color !== me || (m.cls !== "blunder" && m.cls !== "mistake")) return;
+    const b = ev[m.ply-1]; if(!b || !b.pv || !b.pv[0] || !m.bestSan) return;
+    const id = g.meta.id+"#"+m.ply;
+    if(TRAIN.list.some(t => t.id === id)) return;
+    TRAIN.list.push({ id, game: g.meta.id, ply: m.ply, fen: g.fens[m.ply-1], best: b.pv[0], bestSan: m.bestSan,
+      line: m.bestLine || "", played: g.plies[m.ply-1].san, cls: m.cls, ev: { c: b.c, m: b.m },
+      opp, date: g.meta.date || "", ok: 0, miss: 0 });
+    changed = true;
+  });
+  if(changed){ TRAIN.list = TRAIN.list.slice(-300); LS.set("train", TRAIN.list); }
+  syncTrainBtn();
+}
+function syncTrainBtn(){
+  const b = $("#trBtn"); if(!b) return;
+  const here = S.g ? TRAIN.list.filter(t => t.game === S.g.meta.id).length : 0;
+  b.textContent = here ? "Treinar meus erros ("+here+")" : TRAIN.list.length ? "Treinar meus erros" : "Treino: sem erros graves";
+  b.disabled = !TRAIN.list.length;
+}
+function trainSet(scope){
+  if(scope === "game" && S.g) return TRAIN.list.filter(t => t.game === S.g.meta.id);
+  if(scope === "todo") return TRAIN.list.filter(t => !t.ok);
+  return TRAIN.list.slice();
+}
+function openTrain(){
+  const here = S.g ? trainSet("game").length : 0, todo = trainSet("todo").length;
+  const sel = $("#trScope");
+  sel.innerHTML = (here ? "<option value='game'>Desta partida ("+here+")</option>" : "")+
+    "<option value='todo'>Ainda não acertei de primeira ("+todo+")</option>"+
+    "<option value='all'>Todas as partidas ("+TRAIN.list.length+")</option>";
+  sel.value = here ? "game" : "todo";
+  startTrain();
+  $("#trDlg").showModal();
+}
+function startTrain(){
+  const set = trainSet($("#trScope").value);
+  // os que você mais erra primeiro, o resto embaralhado
+  TRAIN.q = set.map(t => [t, (t.miss - t.ok)*10 + Math.random()]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  TRAIN.hits = 0; TRAIN.total = TRAIN.q.length; TRAIN.done = new Set();
+  nextPuzzle();
+}
+function nextPuzzle(){
+  TRAIN.cur = TRAIN.q.shift() || null; TRAIN.sel = null; TRAIN.fen = null; TRAIN.first = true; TRAIN.hint = false; TRAIN.solved = false;
+  const t = TRAIN.cur;
+  $("#trNext").hidden = true; $("#trHint").hidden = $("#trShow").hidden = !t;
+  if(!t){
+    $("#trBoard").innerHTML = "";
+    $("#trTask").innerHTML = TRAIN.total ? "<b>Treino concluído!</b> Você acertou <b>"+TRAIN.hits+" de "+TRAIN.total+"</b> de primeira." : "Nenhuma posição para treinar aqui.";
+    $("#trMsg").innerHTML = TRAIN.total ? "<button type='button' class='btn' id='trAgain'>Treinar de novo</button>" : "";
+    $("#trCount").textContent = "";
+    return;
+  }
+  TRAIN.again = TRAIN.done.has(t.id); TRAIN.done.add(t.id);
+  TRAIN.flip = t.fen.split(" ")[1] === "b";
+  const side = TRAIN.flip ? "Pretas" : "Brancas";
+  $("#trCount").textContent = TRAIN.again ? "Repetição" : TRAIN.done.size+" de "+TRAIN.total;
+  $("#trTask").innerHTML = "<b>"+side+" jogam. Ache o melhor lance.</b><br><span class='muted'>Na partida contra "+esc(t.opp)+(t.date ? " ("+esc(t.date)+")" : "")+
+    " você jogou "+esc(pt(t.played))+", que foi "+(t.cls === "blunder" ? "um erro grave" : "um erro")+".</span>";
+  $("#trMsg").textContent = "Toque na peça e depois na casa de destino.";
+  drawTrain();
+}
+function drawTrain(arrow, lm){
+  const t = TRAIN.cur; if(!t) return;
+  const fen = TRAIN.fen || t.fen;
+  let pcs = "";
+  parseFen(fen).forEach(p => { const [x, y] = sqXY(p.sq, TRAIN.flip); pcs += "<img class='pc' alt='' src='"+PIECES[p.key]+"' style='transform:translate("+x*100+"%,"+y*100+"%)'>"; });
+  let marks = "";
+  if(TRAIN.sel){
+    const add = (sq, cls) => { const [x, y] = sqXY(sq, TRAIN.flip); marks += "<div class='"+cls+"' style='left:"+x*12.5+"%;top:"+y*12.5+"%'></div>"; };
+    add(TRAIN.sel, "trsel");
+    new Chess(fen).moves({ square: TRAIN.sel, verbose: true }).forEach(m => add(m.to, m.captured ? "trcap" : "trdot"));
+  }
+  if(TRAIN.hint){ const [x, y] = sqXY(t.best.slice(0, 2), TRAIN.flip); marks += "<div class='trhint' style='left:"+x*12.5+"%;top:"+y*12.5+"%'></div>"; }
+  $("#trBoard").innerHTML = "<div class='board'><div class='sqs'>"+squaresHTML(TRAIN.flip, lm)+"</div><div class='trmarks'>"+marks+"</div><div class='pcs'>"+pcs+"</div>"+
+    "<svg class='arr' viewBox='0 0 8 8' aria-hidden='true'>"+(arrow ? arrowPath(arrow, TRAIN.flip) : "")+"</svg></div>";
+  $("#trBoard").setAttribute("aria-label", "Posição do exercício. "+(TRAIN.flip ? "Pretas" : "Brancas")+" jogam.");
+}
+function trSquare(e){
+  const r = $("#trBoard .board").getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8);
+  if(x < 0 || x > 7 || y < 0 || y > 7) return null;
+  const file = TRAIN.flip ? 7-x : x, rank = TRAIN.flip ? y : 7-y;
+  return "abcdefgh"[file]+(rank+1);
+}
+async function trTap(e){
+  const t = TRAIN.cur; if(!t || TRAIN.solved || TRAIN.busy) return;
+  const sq = trSquare(e); if(!sq) return;
+  const c = new Chess(t.fen), pc = c.get(sq);
+  if(pc && pc.color === c.turn()){ TRAIN.sel = TRAIN.sel === sq ? null : sq; drawTrain(); return; }
+  if(!TRAIN.sel) return;
+  const legal = c.moves({ square: TRAIN.sel, verbose: true }).filter(m => m.to === sq);
+  if(!legal.length){ TRAIN.sel = null; drawTrain(); return; }
+  const promo = legal.length > 1 ? (t.best.slice(0, 4) === TRAIN.sel+sq && t.best[4] ? t.best[4] : "q") : (legal[0].promotion || "");
+  const mv = legal.find(m => (m.promotion || "") === promo) || legal[0];
+  const uci = mv.from+mv.to+(mv.promotion || "");
+  TRAIN.sel = null;
+  c.move({ from: mv.from, to: mv.to, promotion: mv.promotion });
+  TRAIN.fen = c.fen(); drawTrain(null, [mv.from, mv.to]);
+  let good = uci === t.best || uci.slice(0, 4) === t.best.slice(0, 4) && !t.best[4];
+  let also = false;
+  if(!good && !$("#anBtn").disabled){
+    // outro lance quase tão bom também vale (pergunta à Stockfish)
+    TRAIN.busy = true; $("#trMsg").textContent = "Conferindo com a Stockfish…";
+    try{
+      await Engine.load();
+      const r = terminalEval(c.fen()) || await Engine.search(c.fen(), 12, 1500);
+      const col = t.fen.split(" ")[1];
+      if(winFor(t.ev, col) - winFor(r, col) < 4){ good = true; also = true; }
+    }catch(err){ /* sem engine: só vale o melhor */ }
+    TRAIN.busy = false;
+  }
+  if(good){
+    TRAIN.solved = true;
+    if(TRAIN.first){ if(!TRAIN.again) TRAIN.hits++; t.ok = (t.ok || 0) + 1; } else t.miss = (t.miss || 0) + 1;
+    if(!TRAIN.first) TRAIN.q.push(t);    // repete no fim da fila até acertar de primeira
+    LS.set("train", TRAIN.list);
+    $("#trMsg").innerHTML = "<b class='up'>"+(also ? "Também serve!" : "Certo!")+"</b> "+(also ? "O lance da Stockfish era <b>"+esc(pt(t.bestSan))+"</b>. " : "")+
+      (t.line ? "<span class='muted'>Linha: "+esc(t.line)+"</span>" : "")+(TRAIN.first ? "" : "<br><span class='muted'>Como precisou de ajuda, essa posição volta mais tarde.</span>");
+    $("#trNext").hidden = false; $("#trHint").hidden = $("#trShow").hidden = true;
+    $("#trNext").focus();
+  } else {
+    TRAIN.first = false;
+    $("#trMsg").innerHTML = "<b class='down'>"+esc(pt(mv.san))+" não é o melhor.</b> Tente de novo.";
+    setTimeout(() => { if(TRAIN.cur === t && !TRAIN.solved){ TRAIN.fen = null; drawTrain(); } }, 900);
+  }
+}
+$("#trBoard").addEventListener("click", trTap);
+$("#trHint").onclick = () => { TRAIN.first = false; TRAIN.hint = true; TRAIN.fen = null; drawTrain(); $("#trMsg").textContent = "A peça destacada em amarelo é a que deve se mexer."; };
+$("#trShow").onclick = () => {
+  const t = TRAIN.cur; if(!t) return;
+  TRAIN.first = false; TRAIN.solved = true; TRAIN.fen = null; t.miss = (t.miss || 0) + 1; LS.set("train", TRAIN.list);
+  TRAIN.q.push(t); drawTrain(t.best);
+  $("#trMsg").innerHTML = "O melhor era <b>"+esc(pt(t.bestSan))+"</b>. "+(t.line ? "<span class='muted'>Linha: "+esc(t.line)+"</span>" : "")+"<br><span class='muted'>Essa posição volta mais tarde.</span>";
+  $("#trNext").hidden = false; $("#trHint").hidden = $("#trShow").hidden = true;
+};
+$("#trNext").onclick = () => { TRAIN.fen = null; nextPuzzle(); };
+$("#trScope").onchange = startTrain;
+$("#trClose").onclick = () => $("#trDlg").close();
+$("#trMsg").addEventListener("click", e => { if(e.target.id === "trAgain") startTrain(); });
+$("#trBtn").addEventListener("click", openTrain);
+$("#bKey").addEventListener("click", nextKey);
+$("#keyM").addEventListener("click", mvClick);
+syncTrainBtn();
+
 /* tamanho do tabuleiro: cabe inteiro na altura da janela (com jogadores e botões) e divide a largura com o painel */
 function fitBoard(){
   const mobile = innerWidth <= 900, main = document.querySelector("main"), cb = $("#coachBox");
