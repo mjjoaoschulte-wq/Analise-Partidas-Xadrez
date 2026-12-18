@@ -2,9 +2,9 @@
    - Arquivos do próprio site: busca na rede primeiro (para receber atualizações) e usa a cópia guardada se estiver offline.
    - Stockfish (unpkg): guarda na primeira vez e depois usa a cópia (não muda, versão fixa).
    - Chess.com, Lichess e IA: sempre direto na rede, nunca guardados. */
-const VERSAO = "xadrez-v1";
+const VERSAO = "xadrez-v2";
 const ENGINE = "xadrez-engine-v1";
-const BASE = ["./", "./index.html", "./manifest.webmanifest", "./pwa.js",
+const BASE = ["./", "./index.html", "./manifest.webmanifest", "./pwa.js", "./adversario.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
