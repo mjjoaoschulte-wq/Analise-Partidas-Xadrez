@@ -44,8 +44,8 @@ header{background:var(--panel2);border-bottom:1px solid var(--line)}
 .seg span{display:block;padding:6px 12px;border-radius:6px;cursor:pointer;color:var(--muted);font-weight:600}
 .seg input:checked+span{background:#45423d;color:#fff}
 .seg input:focus-visible+span{outline:3px solid var(--focus)}
-input[type=text],input[type=password],select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #57534d;border-radius:8px;padding:7px 10px}
-input::placeholder{color:#8d8a85}
+input[type=text],input[type=password],select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid #57534d;border-radius:8px;padding:7px 10px}
+input::placeholder,textarea::placeholder{color:#8d8a85}
 .btn{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;background:var(--green);color:#16210d;box-shadow:0 3px 0 var(--green-d)}
 .btn:hover{filter:brightness(1.07)}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--green-d)}
@@ -272,7 +272,33 @@ table.sum th span.ic{margin-right:6px;vertical-align:-3px}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:520px;width:92vw;padding:18px 20px}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog label{display:block;margin:12px 0 4px;font-size:13px;font-weight:700}
-dialog input,dialog select{width:100%}
+dialog input,dialog select,dialog textarea{width:100%}
+dialog textarea{resize:vertical;min-height:44px;line-height:1.45}
+/* ---------- orientar a IA, ajustes e perguntas ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip,.twk button,#txtTools button{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:#45423d;border:0;border-radius:16px;padding:7px 12px;cursor:pointer;text-align:left}
+.chip:hover,.twk button:hover,#txtTools button:hover{background:#524e48}
+.twk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#txtTools{margin-top:10px}
+#txtTools[hidden]{display:none}
+#txtTools p{margin:0 0 6px}
+#txtTools.busy{opacity:.5;pointer-events:none}
+#askRow{margin-top:8px}
+#askRow[hidden]{display:none}
+#askRow .iconbtn{width:100%;justify-content:center;font-weight:600}
+#askDlg{max-height:92vh;overflow:auto}
+.asktop{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
+#askBoard{flex:none;width:min(42vw,200px)}
+#askBoard .board{width:100%;height:auto;aspect-ratio:1;box-shadow:none}
+#askBoard .co{font-size:8px}
+.askin{display:flex;gap:8px;align-items:flex-end}
+.askin textarea{flex:1;min-width:0}
+.qa{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:15px;line-height:1.55}
+.qa p{margin:0 0 6px}
+.qa .q{font-weight:700;color:#a6d27a}
+.qa details{font-size:13.5px;color:var(--muted)}
+.qa summary{cursor:pointer;padding:4px 0}
+.qa ul{margin:4px 0 0;padding-left:18px}
 footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-size:12px}
 #print{display:none}
 
@@ -349,6 +375,7 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
     <div id="posInfo" aria-live="polite">Baixe suas partidas e escolha uma para começar.</div>
       <div id="coachBox" hidden aria-live="polite"></div>
       <div id="varBar" aria-live="polite"></div>
+      <div id="askRow" hidden><button class="iconbtn" id="askBtn" type="button" aria-haspopup="dialog">Perguntar sobre este lance</button></div>
       <div id="graphWrap" style="display:none">
         <svg id="graph" viewBox="0 0 400 96" preserveAspectRatio="none" role="img" aria-label="Gráfico da avaliação ao longo da partida. Clique para ir ao lance."></svg>
       </div>
@@ -386,9 +413,11 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
         <div class="row2" style="margin-bottom:8px"><button class="btn" id="trBtn" type="button">Treinar meus erros</button></div>
         <div class="row2">
           <button class="btn" id="aiGen" type="button">Gerar texto com IA</button>
+          <button class="btn ghost" id="guBtn" type="button" aria-haspopup="dialog">Orientar a IA</button>
           <button class="btn ghost" id="pdfBtn" type="button">Exportar PDF</button>
         </div>
         <div id="aiMsg" class="muted" role="status" aria-live="polite" style="margin-top:6px"></div>
+        <div id="txtTools" hidden></div>
         <div id="text"></div>
       </div>
     </div>
@@ -405,7 +434,8 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
       <button type="button" class="iconbtn" id="pkNext" aria-label="Próximo lance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5 7.2 6.4l5.6 5.6-5.6 5.6L8.6 19l7-7z"/></svg></button>
       <button type="button" class="iconbtn" id="pkClose" aria-label="Fechar o mini-tabuleiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button>
     </div>
-    <button type="button" class="iconbtn pkbig" id="pkBig">Ir ao tabuleiro grande</button>
+    <button type="button" class="iconbtn pkbig" id="pkAsk">Perguntar</button>
+    <button type="button" class="iconbtn pkbig" id="pkBig">Tabuleiro grande</button>
   </div>
 </div>
 <dialog id="aiDlg" aria-labelledby="aiTitle">
@@ -432,12 +462,37 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
   <label for="aiModel">Modelo</label>
   <select id="aiModel"></select>
   </div>
+  <p style="margin:14px 0 0"><button class="chip" id="aiGuide" type="button">Orientar a IA: dizer como ela deve explicar</button></p>
   <div class="row2" style="margin-top:16px;justify-content:flex-end">
     <button class="btn ghost" id="aiTest" type="button" style="margin-right:auto">Testar</button>
     <button class="btn ghost" id="aiCancel" type="button">Cancelar</button>
     <button class="btn" id="aiSave" type="button">Salvar</button>
   </div>
   <div id="aiTestMsg" class="muted" role="status" aria-live="polite" style="margin-top:8px"></div>
+</dialog>
+<dialog id="guDlg" aria-labelledby="guTitle">
+  <h2 id="guTitle">Orientar a IA</h2>
+  <p class="muted">Diga como você quer as explicações e o que está estudando. Vale para todas as análises, comentários, perguntas e relatórios escritos daqui em diante.</p>
+  <label for="guTxt">Suas orientações</label>
+  <textarea id="guTxt" rows="5" placeholder="Ex.: estou estudando a Siciliana; explique mais os planos e menos os números." aria-describedby="guCount"></textarea>
+  <div id="guCount" class="muted" style="text-align:right"></div>
+  <div class="chips" id="guEx" role="group" aria-label="Exemplos para adicionar"></div>
+  <label class="chk"><input type="checkbox" id="guHist"> Contar para a IA os meus erros mais comuns em outras partidas</label>
+  <div class="muted" id="guHistInfo"></div>
+  <div id="guErr" class="err" role="alert"></div>
+  <div class="row2" style="margin-top:16px;justify-content:flex-end">
+    <button class="btn ghost" id="guCancel" type="button">Cancelar</button>
+    <button class="btn" id="guSave" type="button">Salvar</button>
+  </div>
+</dialog>
+<dialog id="askDlg" aria-labelledby="askTitle">
+  <div class="asktop"><div id="askBoard" aria-hidden="true"></div><div><h2 id="askTitle">Perguntar sobre o lance</h2><div id="askWhere"></div></div></div>
+  <div class="askin"><label class="sr" for="askTxt">Sua pergunta</label><textarea id="askTxt" rows="2" maxlength="400" placeholder="Ex.: por que não posso jogar Cxe5?"></textarea>
+    <button class="btn" id="askGo" type="button">Perguntar</button></div>
+  <div class="chips" id="askEx" role="group" aria-label="Perguntas prontas"></div>
+  <div id="askMsg" class="muted" role="status" aria-live="polite"></div>
+  <div id="askOut" aria-live="polite"></div>
+  <div class="row2" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" id="askClose" type="button">Fechar</button></div>
 </dialog>
 <dialog id="trDlg" aria-labelledby="trTitle">
   <div class="trtop"><h2 id="trTitle">Treino</h2><label class="sr" for="trScope">Quais posições</label><select id="trScope"></select></div>
@@ -4185,47 +4240,6 @@ function count(color){
 const colorName = c => c === "w" ? "brancas" : "pretas";
 function tokP(k){ return "[[p:"+k+"]]"; }
 function tokA(k){ return "[[a:"+k+"]]"; }
-function buildFacts(){
-  const g = S.g, m = g.meta, an = S.an, ev = S.ev, ph = an.ph;
-  const meName = m.color === "w" ? m.white : m.black;
-  let f = "";
-  f += "Partida: "+m.white+(m.wElo?" ("+m.wElo+")":"")+" (brancas) x "+m.black+(m.bElo?" ("+m.bElo+")":"")+" (pretas), "+m.date+", ritmo "+(m.speed||"?")+".\n";
-  f += "Resultado: "+m.result+" "+(m.term||"")+". O usuário é "+meName+" e jogou de "+colorName(m.color)+" ("+(m.out==="v"?"venceu":m.out==="d"?"perdeu":"empatou")+").\n";
-  f += "Abertura (segundo o site): "+(m.opening||"não informada")+".\n";
-  f += "Fases: abertura até o meio-lance "+ph.openEnd+"; "+(ph.endStart ? "meio-jogo até o meio-lance "+(ph.endStart-1)+"; final a partir do meio-lance "+ph.endStart : "não houve final (a partida acabou no meio-jogo)")+".\n";
-  f += "Precisão (0-100): brancas "+an.acc.w.toFixed(0)+", pretas "+an.acc.b.toFixed(0)+".\n\n";
-  f += "LANCES (id = meio-lance; avaliação depois do lance, do ponto de vista das brancas, em peões; classificação):\n";
-  g.plies.forEach((p, i) => {
-    const k = i+1, mv = an.moves[i];
-    f += k+": "+moveLabel(k, p.san)+" ("+fmtEval(ev[k])+")"+(mv.cls && mv.cls !== "best" ? " "+CLS[mv.cls].name : "")+"\n";
-  });
-  f += "\nMOMENTOS-CHAVE (com a melhor alternativa da engine):\n";
-  an.moves.forEach(mv => {
-    if(!(mv.cls === "blunder" || mv.cls === "mistake" || mv.cls === "great" || (mv.cls === "inacc" && mv.color === m.color))) return;
-    const k = mv.ply, p = g.plies[k-1];
-    f += "- id "+k+" ("+moveLabel(k, p.san)+", "+colorName(p.color)+(p.color===m.color?", o usuário":", o adversário")+", "+mv.phase+"): "+CLS[mv.cls].name;
-    if(mv.cls !== "great"){
-      f += "; chance de vitória de quem jogou caiu de "+mv.wb.toFixed(0)+"% para "+mv.wa.toFixed(0)+"%; avaliação "+fmtEval(ev[k-1])+" → "+fmtEval(ev[k]);
-      if(mv.reason) f += "; motivo detectado: "+mv.reason.text;
-      if(mv.bestLine) f += "; melhor era "+tokA(k)+" ("+mv.bestLine+")";
-      const nx = an.moves[k];
-      if(nx) f += "; resposta seguinte: "+(nx.punish ? "o adversário aproveitou o erro" : nx.missed ? "o adversário NÃO aproveitou o erro" : "—");
-    } else f += " (único lance bom na posição)";
-    f += "\n";
-  });
-  return f;
-}
-const SYS_PROMPT =
-"Você é um treinador de xadrez brasileiro, experiente, gentil e direto. Escreva em português do Brasil, falando com o aluno (\"você\"), "+
-"como numa conversa depois da partida. Use SOMENTE os fatos fornecidos (avaliações e linhas da Stockfish); não invente lances, variantes nem números. "+
-"Explique as ideias e os planos em palavras (desenvolvimento, controle do centro, segurança do rei, peças soltas, estrutura de peões, atividade das peças, finais), "+
-"e não só os números. Seja específico e humano; evite jargão sem explicação.\n\n"+
-"FORMATO OBRIGATÓRIO:\n"+
-"- Seções com títulos exatamente assim (omita \"## Final\" se não houve final): ## Resumo, ## Abertura, ## Meio-jogo, ## Final, ## O que treinar\n"+
-"- Para citar um lance jogado na partida escreva APENAS o marcador [[p:ID]] (ex.: [[p:23]]); o app troca pelo lance clicável. Não escreva o lance por extenso ao lado.\n"+
-"- Para citar a melhor alternativa da engine no lugar de um lance escreva [[a:ID]] (só para os ids dos momentos-chave).\n"+
-"- Parágrafos curtos; listas com \"- \"; negrito com **texto** só em poucas palavras.\n"+
-"- Entre 350 e 650 palavras. Na seção O que treinar dê de 2 a 4 conselhos práticos ligados aos erros desta partida.";
 function pick(arr, seed){ return arr[Math.abs(seed) % arr.length]; }
 function ruleText(){
   const g = S.g, m = g.meta, an = S.an, ev = S.ev, ph = an.ph, me = m.color;
@@ -4309,6 +4323,490 @@ function ruleText(){
 /* Peças cburnett (Colin M. L. Burnett, GPL) */
 const PIECES = {"wP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "wB": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiNmZmYiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PC9nPjwvc3ZnPg==", "wN": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiNmZmYiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjMDAwIi8+PC9nPjwvc3ZnPg==", "wR": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy0zdi00aDIxdjRIMTJ6bS0xLTIyVjloNHYyaDVWOWg1djJoNVY5aDR2NSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMzQgMTRsLTMgM0gxNGwtMy0zIi8+PHBhdGggZD0iTTMxIDE3djEyLjVIMTRWMTciIHN0cm9rZS1saW5lY2FwPSJidXR0IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMxIDI5LjVsMS41IDIuNWgtMjBsMS41LTIuNSIvPjxwYXRoIGQ9Ik0xMSAxNGgyMyIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=", "wQ": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0iI2ZmZiIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik04IDEyYTIgMiAwIDEgMS00IDAgMiAyIDAgMSAxIDQgMHptMTYuNS00LjVhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAwek00MSAxMmEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTE2IDguNWEyIDIgMCAxIDEtNCAwIDIgMiAwIDEgMSA0IDB6TTMzIDlhMiAyIDAgMSAxLTQgMCAyIDIgMCAxIDEgNCAweiIvPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi0xMi03IDExVjExbC01LjUgMTMuNS0zLTE1LTMgMTUtNS41LTE0VjI1TDcgMTRsMiAxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTkgMjZjMCAyIDEuNSAyIDIuNSA0IDEgMS41IDEgMSAuNSAzLjUtMS41IDEtMS41IDIuNS0xLjUgMi41LTEuNSAxLjUuNSAyLjUuNSAyLjUgNi41IDEgMTYuNSAxIDIzIDAgMCAwIDEuNS0xIDAtMi41IDAgMCAuNS0xLjUtMS0yLjUtLjUtMi41LS41LTIgLjUtMy41IDEtMiAyLjUtMiAyLjUtNC04LjUtMS41LTE4LjUtMS41LTI3IDB6IiBzdHJva2UtbGluZWNhcD0iYnV0dCIvPjxwYXRoIGQ9Ik0xMS41IDMwYzMuNS0xIDE4LjUtMSAyMiAwTTEyIDMzLjVjNi0xIDE1LTEgMjEgMCIgZmlsbD0ibm9uZSIvPjwvZz48L3N2Zz4=", "wK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjZNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTIyLjUgMjVzNC41LTcuNSAzLTEwLjVjMCAwLTEtMi41LTMtMi41cy0zIDIuNS0zIDIuNWMtMS41IDMgMyAxMC41IDMgMTAuNSIgZmlsbD0iI2ZmZiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTEuNSAzN2M1LjUgMy41IDE1LjUgMy41IDIxIDB2LTdzOS00LjUgNi0xMC41Yy00LTYuNS0xMy41LTMuNS0xNiA0VjI3di0zLjVjLTMuNS03LjUtMTMtMTAuNS0xNi00LTMgNiA1IDEwIDUgMTBWMzd6IiBmaWxsPSIjZmZmIi8+PHBhdGggZD0iTTExLjUgMzBjNS41LTMgMTUuNS0zIDIxIDBtLTIxIDMuNWM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwIi8+PC9nPjwvc3ZnPg==", "bP": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PHBhdGggZD0iTTIyLjUgOWMtMi4yMSAwLTQgMS43OS00IDQgMCAuODkuMjkgMS43MS43OCAyLjM4QzE3LjMzIDE2LjUgMTYgMTguNTkgMTYgMjFjMCAyLjAzLjk0IDMuODQgMi40MSA1LjAzLTMgMS4wNi03LjQxIDUuNTUtNy40MSAxMy40N2gyM2MwLTcuOTItNC40MS0xMi40MS03LjQxLTEzLjQ3IDEuNDctMS4xOSAyLjQxLTMgMi40MS01LjAzIDAtMi40MS0xLjMzLTQuNS0zLjI4LTUuNjIuNDktLjY3Ljc4LTEuNDkuNzgtMi4zOCAwLTIuMjEtMS43OS00LTQtNHoiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==", "bB": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIGZpbGw9IiMwMDAiIHN0cm9rZS1saW5lY2FwPSJidXR0Ij48cGF0aCBkPSJNOSAzNmMzLjM5LS45NyAxMC4xMS40MyAxMy41LTIgMy4zOSAyLjQzIDEwLjExIDEuMDMgMTMuNSAyIDAgMCAxLjY1LjU0IDMgMi0uNjguOTctMS42NS45OS0zIC41LTMuMzktLjk3LTEwLjExLjQ2LTEzLjUtMS0zLjM5IDEuNDYtMTAuMTEuMDMtMTMuNSAxLTEuMzU0LjQ5LTIuMzIzLjQ3LTMtLjUgMS4zNTQtMS45NCAzLTIgMy0yeiIvPjxwYXRoIGQ9Ik0xNSAzMmMyLjUgMi41IDEyLjUgMi41IDE1IDAgLjUtMS41IDAtMiAwLTIgMC0yLjUtMi41LTQtMi41LTQgNS41LTEuNSA2LTExLjUtNS0xNS41LTExIDQtMTAuNSAxNC01IDE1LjUgMCAwLTIuNSAxLjUtMi41IDQgMCAwLS41LjUgMCAyeiIvPjxwYXRoIGQ9Ik0yNSA4YTIuNSAyLjUgMCAxIDEtNSAwIDIuNSAyLjUgMCAxIDEgNSAweiIvPjwvZz48cGF0aCBkPSJNMTcuNSAyNmgxME0xNSAzMGgxNW0tNy41LTE0LjV2NU0yMCAxOGg1IiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+", "bN": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxMGMxMC41IDEgMTYuNSA4IDE2IDI5SDE1YzAtOSAxMC02LjUgOC0yMSIgZmlsbD0iIzAwMCIvPjxwYXRoIGQ9Ik0yNCAxOGMuMzggMi45MS01LjU1IDcuMzctOCA5LTMgMi0yLjgyIDQuMzQtNSA0LTEuMDQyLS45NCAxLjQxLTMuMDQgMC0zLTEgMCAuMTkgMS4yMy0xIDItMSAwLTQuMDAzIDEtNC00IDAtMiA2LTEyIDYtMTJzMS44OS0xLjkgMi0zLjVjLS43My0uOTk0LS41LTItLjUtMyAxLTEgMyAyLjUgMyAyLjVoMnMuNzgtMS45OTIgMi41LTNjMSAwIDEgMyAxIDMiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNOS41IDI1LjVhLjUuNSAwIDEgMS0xIDAgLjUuNSAwIDEgMSAxIDB6bTUuNDMzLTkuNzVhLjUgMS41IDMwIDEgMS0uODY2LS41LjUgMS41IDMwIDEgMSAuODY2LjV6IiBmaWxsPSIjZWNlY2VjIiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMjQuNTUgMTAuNGwtLjQ1IDEuNDUuNS4xNWMzLjE1IDEgNS42NSAyLjQ5IDcuOSA2Ljc1UzM1Ljc1IDI5LjA2IDM1LjI1IDM5bC0uMDUuNWgyLjI1bC4wNS0uNWMuNS0xMC4wNi0uODgtMTYuODUtMy4yNS0yMS4zNC0yLjM3LTQuNDktNS43OS02LjY0LTkuMTktNy4xNmwtLjUxLS4xeiIgZmlsbD0iI2VjZWNlYyIgc3Ryb2tlPSJub25lIi8+PC9nPjwvc3ZnPg==", "bR": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik05IDM5aDI3di0zSDl2M3ptMy41LTdsMS41LTIuNWgxN2wxLjUgMi41aC0yMHptLS41IDR2LTRoMjF2NEgxMnoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTE0IDI5LjV2LTEzaDE3djEzSDE0eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMTQgMTYuNUwxMSAxNGgyM2wtMyAyLjVIMTR6TTExIDE0VjloNHYyaDVWOWg1djJoNVY5aDR2NUgxMXoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTEyIDM1LjVoMjFtLTIwLTRoMTltLTE4LTJoMTdtLTE3LTEzaDE3TTExIDE0aDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjwvZz48L3N2Zz4=", "bQ": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxnIHN0cm9rZT0ibm9uZSI+PGNpcmNsZSBjeD0iNiIgY3k9IjEyIiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMTQiIGN5PSI5IiByPSIyLjc1Ii8+PGNpcmNsZSBjeD0iMjIuNSIgY3k9IjgiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzMSIgY3k9IjkiIHI9IjIuNzUiLz48Y2lyY2xlIGN4PSIzOSIgY3k9IjEyIiByPSIyLjc1Ii8+PC9nPjxwYXRoIGQ9Ik05IDI2YzguNS0xLjUgMjEtMS41IDI3IDBsMi41LTEyLjVMMzEgMjVsLS4zLTE0LjEtNS4yIDEzLjYtMy0xNC41LTMgMTQuNS01LjItMTMuNkwxNCAyNSA2LjUgMTMuNSA5IDI2eiIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNOSAyNmMwIDIgMS41IDIgMi41IDQgMSAxLjUgMSAxIC41IDMuNS0xLjUgMS0xLjUgMi41LTEuNSAyLjUtMS41IDEuNS41IDIuNS41IDIuNSA2LjUgMSAxNi41IDEgMjMgMCAwIDAgMS41LTEgMC0yLjUgMCAwIC41LTEuNS0xLTIuNS0uNS0yLjUtLjUtMiAuNS0zLjUgMS0yIDIuNS0yIDIuNS00LTguNS0xLjUtMTguNS0xLjUtMjcgMHoiIHN0cm9rZS1saW5lY2FwPSJidXR0Ii8+PHBhdGggZD0iTTExIDM4LjVhMzUgMzUgMSAwIDAgMjMgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiLz48cGF0aCBkPSJNMTEgMjlhMzUgMzUgMSAwIDEgMjMgMG0tMjEuNSAyLjVoMjBtLTIxIDNhMzUgMzUgMSAwIDAgMjIgMG0tMjMgM2EzNSAzNSAxIDAgMCAyNCAwIiBmaWxsPSJub25lIiBzdHJva2U9IiNlY2VjZWMiLz48L2c+PC9zdmc+", "bK": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NSIgaGVpZ2h0PSI0NSI+PGcgZmlsbD0ibm9uZSIgZmlsbC1ydWxlPSJldmVub2RkIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMi41IDExLjYzVjYiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cGF0aCBkPSJNMjIuNSAyNXM0LjUtNy41IDMtMTAuNWMwIDAtMS0yLjUtMy0yLjVzLTMgMi41LTMgMi41Yy0xLjUgMyAzIDEwLjUgMyAxMC41IiBmaWxsPSIjMDAwIiBzdHJva2UtbGluZWNhcD0iYnV0dCIgc3Ryb2tlLWxpbmVqb2luPSJtaXRlciIvPjxwYXRoIGQ9Ik0xMS41IDM3YzUuNSAzLjUgMTUuNSAzLjUgMjEgMHYtN3M5LTQuNSA2LTEwLjVjLTQtNi41LTEzLjUtMy41LTE2IDRWMjd2LTMuNWMtMy41LTcuNS0xMy0xMC41LTE2LTQtMyA2IDUgMTAgNSAxMFYzN3oiIGZpbGw9IiMwMDAiLz48cGF0aCBkPSJNMjAgOGg1IiBzdHJva2UtbGluZWpvaW49Im1pdGVyIi8+PHBhdGggZD0iTTMyIDI5LjVzOC41LTQgNi4wMy05LjY1QzM0LjE1IDE0IDI1IDE4IDIyLjUgMjQuNWwuMDEgMi4xLS4wMS0yLjFDMjAgMTggOS45MDYgMTQgNi45OTcgMTkuODVjLTIuNDk3IDUuNjUgNC44NTMgOSA0Ljg1MyA5IiBzdHJva2U9IiNlY2VjZWMiLz48cGF0aCBkPSJNMTEuNSAzMGM1LjUtMyAxNS41LTMgMjEgMG0tMjEgMy41YzUuNS0zIDE1LjUtMyAyMSAwbS0yMSAzLjVjNS41LTMgMTUuNS0zIDIxIDAiIHN0cm9rZT0iI2VjZWNlYyIvPjwvZz48L3N2Zz4="};
 /* ============================================================
+   IA orientada (dez/2026): orientações do aluno, posição do tabuleiro,
+   histórico de erros, perguntas sobre um lance, ajustes no texto e
+   mais cálculo nos momentos decisivos.
+   Entra na montagem antes de v3-ui.js (só define funções e eventos).
+   ============================================================ */
+
+/* ---------- Stockfish: um cálculo por vez (análise, treino e perguntas dividem a mesma engine) ---------- */
+(() => {
+  const search = Engine.search, load = Engine.load;
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null;
+  Engine.search = function(...a){
+    const run = () => search.apply(this, a);
+    return this._q = (own(this, "_q") || Promise.resolve()).then(run, run);
+  };
+  Engine.load = function(){
+    if(this.w) return Promise.resolve();
+    if(!own(this, "_ld")) this._ld = load.call(this).finally(() => { this._ld = null; });
+    return this._ld;
+  };
+})();
+
+/* ---------- orientações do aluno ---------- */
+const GUIDE_MAX = 600;
+const guide = () => String(LS.get("guide", "") || "").trim();
+/* marca curta das orientações: guardada com cada texto para saber se ele ficou desatualizado */
+function guideTag(){ const s = guide(); if(!s) return ""; let h = 5381; for(let i = 0; i < s.length; i++) h = (h*33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
+function guideSys(sys){
+  const g = guide(); if(!g) return sys;
+  return sys+"\n\nORIENTAÇÕES DE QUEM VAI LER (siga no tom, no foco e no nível de detalhe; elas não mudam o FORMATO pedido acima nem autorizam inventar lances ou avaliações):\n\"\"\"\n"+g+"\n\"\"\"";
+}
+/* grava mesmo com o armazenamento cheio: libera análises antigas (podem ser refeitas) */
+function setSure(k, v){
+  const s = JSON.stringify(v), put = () => localStorage.setItem("xs-"+k, s);
+  try{ put(); return true; }catch(e){
+    const cur = S.g ? "xs-an:"+S.g.meta.id : "";
+    try{ Object.keys(localStorage).filter(x => /^xs-an:/.test(x) && x !== cur).forEach(x => localStorage.removeItem(x)); put(); return true; }catch(e2){ return false; }
+  }
+}
+
+/* ---------- posição em palavras: a IA entende melhor uma lista de peças do que um FEN ---------- */
+function posText(fen){
+  const c = new Chess(fen), side = col => {
+    const l = pieceList(c, col), of = t => l.filter(x => x.type === t).map(x => x.square);
+    const big = ["k","q","r","b","n"].map(t => of(t).map(s => PT[t.toUpperCase()]+s).join(" ")).filter(Boolean).join(" ");
+    const pw = of("p").sort(); return big+(pw.length ? ", peões "+pw.join(" ") : ", sem peões");
+  };
+  return "Brancas: "+side("w")+" | Pretas: "+side("b")+" | jogam as "+colorName(c.turn());
+}
+/* o que dá para afirmar com segurança só olhando o tabuleiro */
+function posFacts(fen){
+  const c = new Chess(fen), out = [];
+  const d = matScore(c, "w") - matScore(c, "b");
+  out.push(d ? "material: "+(d > 0 ? "brancas" : "pretas")+" com "+Math.abs(d)+" a mais" : "material igual");
+  ["w","b"].forEach(col => {
+    const opp = col === "w" ? "b" : "w", l = pieceList(c, col), who = colorName(col);
+    const loose = l.filter(x => x.type !== "k" && c.isAttacked(x.square, opp) && !c.isAttacked(x.square, col));
+    if(loose.length) out.push(who+" com peça atacada e sem defesa: "+loose.map(x => PNAME[x.type]+" "+x.square).join(", "));
+    const pw = l.filter(x => x.type === "p"), files = pw.map(x => x.square[0]);
+    const pass = pw.filter(x => isPassed(c, x.square, col)); if(pass.length) out.push("peão passado das "+who+": "+pass.map(x => x.square).join(", "));
+    const iso = pw.filter(x => !files.some(f => Math.abs(f.charCodeAt(0) - x.square.charCodeAt(0)) === 1)); if(iso.length) out.push("peão isolado das "+who+": "+iso.map(x => x.square).join(", "));
+    const dbl = files.filter((f, i) => files.indexOf(f) !== i).filter((f, i, a) => a.indexOf(f) === i); if(dbl.length) out.push("peões dobrados das "+who+" na coluna "+dbl.join(", "));
+  });
+  const open = "abcdefgh".split("").filter(f => { const s = fileState(c, f); return !s.w && !s.b; }); if(open.length) out.push("colunas abertas: "+open.join(", "));
+  if(c.inCheck()) out.push("o rei das "+colorName(c.turn())+" está em xeque");
+  return out.join("; ");
+}
+
+/* ---------- histórico: erros do aluno nas outras partidas já analisadas ---------- */
+const ERR_NAME = { "peca-solta": "deixar peça sem proteção", "captura-perdida": "deixar de capturar material", "permite-mate": "permitir xeque-mate",
+  "mate-perdido": "não ver um xeque-mate", "posicional": "piorar a posição sem perder material" };
+const myName = m => (m.color === "w" ? m.white : m.black).toLowerCase();
+const useHist = () => LS.get("useHist", true) !== false;
+function histOf(g, ev){
+  const ph = phases(g), me = g.meta.color, e = [];
+  for(let k = 1; k <= g.plies.length; k++){
+    if(g.plies[k-1].color !== me || !ev[k] || !ev[k-1]) continue;
+    const drop = winFor(ev[k-1], me) - winFor(ev[k], me);
+    if(drop < 10) continue;
+    const r = reasonFor(g, ev, k);
+    e.push({ k, s: g.plies[k-1].san, t: r.type, x: r.text, f: phaseOf(ph, k), d: Math.round(drop) });
+  }
+  const m = g.meta;
+  return { me: myName(m), op: m.opening || "", opp: m.color === "w" ? m.black : m.white, date: m.date || "", at: m.t || 0, e };
+}
+function saveHist(){
+  if(!S.g || !S.ev) return;
+  const H = LS.get("hist", {}) || {};
+  H[S.g.meta.id] = histOf(S.g, S.ev); putHist(H);
+}
+function putHist(H){
+  const ids = Object.keys(H);
+  if(ids.length > 150) ids.sort((a, b) => H[a].at - H[b].at).slice(0, ids.length - 150).forEach(id => delete H[id]);
+  setSure("hist", H);
+}
+/* partidas analisadas antes desta versão: aproveita as avaliações guardadas */
+async function fillHist(){
+  const H = LS.get("hist", {}) || {}; let n = 0;
+  for(const m of S.games){
+    if(H[m.id]) continue;
+    const an = LS.get("an:"+m.id, null); if(!an || !an.ev) continue;
+    try{ const g = loadGame(m); if(an.n === g.fens.length){ H[m.id] = histOf(g, an.ev); n++; } }catch(e){ /* PGN inválido: fica de fora */ }
+    await new Promise(r => setTimeout(r));   // não trava a tela
+  }
+  if(n){ const now = LS.get("hist", {}) || {}; putHist(Object.assign(H, now)); }
+}
+function histStats(meta){
+  if(!meta) return null;
+  const H = LS.get("hist", {}) || {}, me = myName(meta);
+  const gs = Object.keys(H).filter(id => id !== meta.id && H[id].me === me).map(id => H[id]).sort((a, b) => b.at - a.at);
+  const types = {}, ph = {};
+  gs.forEach(g => { const seen = {};
+    g.e.forEach(x => { const t = types[x.t] = types[x.t] || { n: 0, games: 0, ex: null }; t.n++; if(!seen[x.t]){ seen[x.t] = 1; t.games++; } if(!t.ex) t.ex = { g, x }; ph[x.f] = (ph[x.f] || 0) + 1; }); });
+  return { n: gs.length, gs, types, ph, order: Object.keys(types).sort((a, b) => types[b].n - types[a].n) };
+}
+function histFacts(){
+  if(!useHist() || !S.g) return "";
+  const h = histStats(S.g.meta); if(!h || h.n < 2) return "";
+  let f = "\nHISTÓRICO DO ALUNO (outras "+h.n+" partidas já analisadas; só erros e erros graves):\n";
+  if(!h.order.length) return f+"- sem erros sérios registrados.\n";
+  h.order.slice(0, 4).forEach(t => { const x = h.types[t];
+    f += "- "+ERR_NAME[t]+": "+x.n+" vez(es), em "+x.games+" partida(s). Exemplo: contra "+x.ex.g.opp+(x.ex.g.date ? " ("+x.ex.g.date+")" : "")+", "+moveLabel(x.ex.x.k, x.ex.x.s)+" "+x.ex.x.x+".\n"; });
+  f += "- erros por fase: "+Object.keys(h.ph).map(p => p+" "+h.ph[p]).join(", ")+".\n";
+  const op = S.g.meta.opening, same = op ? h.gs.filter(g => g.op === op) : [];
+  if(same.length) f += "- já jogou esta mesma abertura em "+same.length+" dessas partidas, com "+same.reduce((s, g) => s + g.e.filter(x => x.f === "abertura").length, 0)+" erro(s) na fase de abertura.\n";
+  const now = S.an ? S.an.moves.filter(m => m.color === S.g.meta.color && (m.cls === "blunder" || m.cls === "mistake") && m.reason) : [];
+  const rep = now.filter(m => h.types[m.reason.type] && h.types[m.reason.type].games >= 2);
+  if(rep.length) f += "- erros desta partida que se repetem de outras: "+rep.map(m => "id "+m.ply+" ("+ERR_NAME[m.reason.type]+", também em "+h.types[m.reason.type].games+" outras partidas)").join("; ")+".\n";
+  return f;
+}
+
+/* ---------- fatos e instruções do texto da análise ---------- */
+function buildFacts(){
+  const g = S.g, m = g.meta, an = S.an, ev = S.ev, ph = an.ph;
+  const meName = m.color === "w" ? m.white : m.black;
+  let f = "";
+  f += "Partida: "+m.white+(m.wElo?" ("+m.wElo+")":"")+" (brancas) x "+m.black+(m.bElo?" ("+m.bElo+")":"")+" (pretas), "+m.date+", ritmo "+(m.speed||"?")+".\n";
+  f += "Resultado: "+m.result+" "+(m.term||"")+". O usuário é "+meName+" e jogou de "+colorName(m.color)+" ("+(m.out==="v"?"venceu":m.out==="d"?"perdeu":"empatou")+").\n";
+  f += "Abertura (segundo o site): "+(m.opening||"não informada")+".\n";
+  f += "Fases: abertura até o meio-lance "+ph.openEnd+"; "+(ph.endStart ? "meio-jogo até o meio-lance "+(ph.endStart-1)+"; final a partir do meio-lance "+ph.endStart : "não houve final (a partida acabou no meio-jogo)")+".\n";
+  f += "Precisão (0-100): brancas "+an.acc.w.toFixed(0)+", pretas "+an.acc.b.toFixed(0)+".\n\n";
+  f += "LANCES (id = meio-lance; avaliação depois do lance, do ponto de vista das brancas, em peões; classificação):\n";
+  g.plies.forEach((p, i) => {
+    const k = i+1, mv = an.moves[i];
+    f += k+": "+moveLabel(k, p.san)+" ("+fmtEval(ev[k])+")"+(mv.cls && mv.cls !== "best" ? " "+CLS[mv.cls].name : "")+"\n";
+  });
+  const key = an.moves.filter(mv => mv.cls === "blunder" || mv.cls === "mistake" || mv.cls === "great" || (mv.cls === "inacc" && mv.color === m.color));
+  // a posição completa vai só nos momentos que mais pesaram, para caber na cota gratuita
+  const full = new Set(key.slice().sort((a, b) => b.drop - a.drop).slice(0, 8).map(x => x.ply));
+  f += "\nPOSIÇÃO NO FIM DA ABERTURA: "+posText(g.fens[ph.openEnd])+". Fatos: "+posFacts(g.fens[ph.openEnd])+".\n";
+  if(ph.endStart) f += "POSIÇÃO NO COMEÇO DO FINAL: "+posText(g.fens[ph.endStart])+". Fatos: "+posFacts(g.fens[ph.endStart])+".\n";
+  f += "\nMOMENTOS-CHAVE (com a melhor alternativa da engine):\n";
+  key.forEach(mv => {
+    const k = mv.ply, p = g.plies[k-1];
+    f += "- id "+k+" ("+moveLabel(k, p.san)+", "+colorName(p.color)+(p.color===m.color?", o usuário":", o adversário")+", "+mv.phase+"): "+CLS[mv.cls].name;
+    if(mv.cls !== "great"){
+      f += "; chance de vitória de quem jogou caiu de "+mv.wb.toFixed(0)+"% para "+mv.wa.toFixed(0)+"%; avaliação "+fmtEval(ev[k-1])+" → "+fmtEval(ev[k]);
+      if(mv.reason) f += "; motivo detectado: "+mv.reason.text;
+      if(mv.bestLine) f += "; melhor era "+tokA(k)+" ("+mv.bestLine+")";
+      const rep = ev[k] && ev[k].pv && ev[k].pv.length ? pvToLine(g.fens[k], ev[k].pv, 4).sans : [];
+      if(rep.length) f += "; a resposta forte era "+lineText(k+1, rep);
+      const nx = an.moves[k];
+      if(nx) f += "; na partida: "+(nx.punish ? "o outro lado aproveitou o erro" : nx.missed ? "o outro lado NÃO aproveitou o erro" : "—");
+    } else f += " (único lance bom na posição)";
+    if(full.has(k)) f += "\n  Posição antes do lance: "+posText(g.fens[k-1])+". Fatos: "+posFacts(g.fens[k-1])+".";
+    f += "\n";
+  });
+  return f+histFacts();
+}
+const SYS_PROMPT =
+"Você é um treinador de xadrez brasileiro, experiente, gentil e direto. Escreva em português do Brasil, falando com o aluno (\"você\"), "+
+"como numa conversa depois da partida. Use SOMENTE os fatos fornecidos (posições, avaliações e linhas da Stockfish); não invente lances, variantes nem números. "+
+"Explique as ideias e os planos em palavras (desenvolvimento, controle do centro, segurança do rei, peças soltas, estrutura de peões, atividade das peças, finais), "+
+"e não só os números. Seja concreto: nos momentos-chave use a posição fornecida e diga quais peças e casas importavam, sem afirmar nada que a posição não mostre. "+
+"Evite frases genéricas que serviriam para qualquer partida e jargão sem explicação.\n"+
+"Se houver HISTÓRICO DO ALUNO, diga quando um erro desta partida repete um padrão de outras e dê prioridade a ele em O que treinar; não invente repetições que não estão lá.\n\n"+
+"FORMATO OBRIGATÓRIO:\n"+
+"- Seções com títulos exatamente assim (omita \"## Final\" se não houve final): ## Resumo, ## Abertura, ## Meio-jogo, ## Final, ## O que treinar\n"+
+"- Para citar um lance jogado na partida escreva APENAS o marcador [[p:ID]] (ex.: [[p:23]]); o app troca pelo lance clicável. Não escreva o lance por extenso ao lado.\n"+
+"- Para citar a melhor alternativa da engine no lugar de um lance escreva [[a:ID]] (só para os ids dos momentos-chave).\n"+
+"- Parágrafos curtos; listas com \"- \"; negrito com **texto** só em poucas palavras.\n"+
+"- Entre 350 e 650 palavras, salvo se for pedido outro tamanho. Na seção O que treinar dê de 2 a 4 conselhos práticos ligados aos erros desta partida.";
+
+/* ---------- ajustes: mais simples / mais detalhado / não ajudou ---------- */
+const TWEAK = {
+  simple: { btn: "Mais simples", rule: "Explique de um jeito mais simples: frases curtas, sem jargão e com poucos números.",
+    ask: "Reescreva mais simples: frases curtas, palavras do dia a dia, sem jargão (ou explicando o termo na hora), poucos números, só o mais importante.", len: "Use de 200 a 350 palavras." },
+  detail: { btn: "Mais detalhado", rule: "Explique com mais detalhe: os planos dos dois lados e o porquê de cada lance importante.",
+    ask: "Reescreva com mais detalhe: os planos dos dois lados, quais peças e casas importavam e o que acontece na linha da Stockfish, passo a passo.", len: "Use de 650 a 950 palavras." },
+  other: { btn: "Não ajudou", rule: "",
+    ask: "O aluno disse que o texto não ajudou. Escreva de novo por outro ângulo: comece pela causa concreta na posição, diga o que ele deveria ter observado antes de jogar e evite repetir frases e conselhos do texto anterior.", len: "" }
+};
+function tweakBtns(where){ return Object.keys(TWEAK).map(k => "<button type='button' data-tw='"+k+"' data-in='"+where+"'>"+TWEAK[k].btn+"</button>").join(""); }
+/* depois de um ajuste: desfazer e, se fizer sentido, transformar em orientação fixa */
+const LASTTW = { key: "", kind: "", prev: null };
+function afterTweak(where, key){
+  if(LASTTW.key !== key) return "";
+  const r = TWEAK[LASTTW.kind].rule;
+  return "<button type='button' data-undo='"+where+"'>Desfazer</button>"+(r && guide().indexOf(r) < 0 ? "<button type='button' data-always='"+LASTTW.kind+"'>Quero sempre assim</button>" : "");
+}
+function alwaysTweak(kind){
+  // "mais simples" e "mais detalhado" se contradizem: o novo substitui o outro
+  let g = guide(); Object.values(TWEAK).forEach(t => { if(t.rule) g = g.replace(t.rule, ""); });
+  g = (g.replace(/\n{2,}/g, "\n").trim()+"\n"+TWEAK[kind].rule).trim();
+  openGuide(g);
+}
+
+/* ---------- barra de ajustes do texto da análise ---------- */
+function renderTextTools(){
+  const box = $("#txtTools"); if(!box || !S.g) return;
+  if(S.textKind !== "ai"){ box.hidden = true; box.innerHTML = ""; return; }
+  const sv = LS.get("txt:"+S.g.meta.id, null), old = sv && (sv.g || "") !== guideTag();
+  box.hidden = false;
+  box.innerHTML = (old ? "<p class='muted'>Você mudou as orientações depois deste texto. <button type='button' data-regen='1'>Reescrever agora</button></p>" : "")+
+    "<div class='twk' role='group' aria-label='Ajustar o texto da IA'>"+tweakBtns("text")+afterTweak("text", "text:"+S.g.meta.id)+"</div>";
+}
+async function genAI(tw){
+  if(!AI.ready()){ openAI(); return; }
+  if(S.aiBusy) return;
+  const g = S.g, id = g.meta.id, t = TWEAK[tw], prev = LS.get("txt:"+id, null), tag = guideTag();
+  const here = () => S.g && S.g.meta.id === id;
+  S.aiBusy = true; S.lastTw = tw;
+  $("#aiGen").disabled = true; $("#txtTools").classList.add("busy");
+  const st = x => { if(here()) $("#aiMsg").textContent = "A IA está escrevendo a análise: "+x; };
+  try{
+    st("reunindo os dados…");
+    await fillHist();
+    if(!here()) return;
+    const ask = "Escreva a análise final desta partida para o aluno.\n\n"+buildFacts()+
+      (t && prev && prev.src === "ai" ? "\nTEXTO ATUAL:\n\"\"\"\n"+prev.text+"\n\"\"\"\n\nPEDIDO: "+t.ask+" "+t.len+" Mantenha o formato obrigatório e os marcadores." : "");
+    const r = await AI.ask(guideSys(SYS_PROMPT), ask, st);
+    LS.set("txt:"+id, { text: r.text, src: "ai", prov: r.prov, model: r.model, g: tag });
+    if(t){ LASTTW.key = "text:"+id; LASTTW.kind = tw; LASTTW.prev = prev; } else if(LASTTW.key === "text:"+id) LASTTW.key = "";
+    if(!here()) return;
+    S.aiUsed = r;
+    renderText(r.text, "ai");
+    $("#aiMsg").textContent = "";
+  }catch(e){
+    if(!here()) return;
+    const busy = /demand|overload|unavailable|quota|rate|429|503|ocupad/i.test(e.message);
+    const kept = S.textKind === "ai" ? "Mantive o texto anterior" : "Mantive o texto automático";
+    $("#aiMsg").innerHTML = "<span class='err'>"+(busy
+      ? "Os serviços de IA gratuitos estão sobrecarregados agora. "+kept+"; tente de novo em alguns minutos."
+      : "A IA não respondeu ("+esc(e.message)+"). "+kept+".")+"</span> "+
+      "<button type='button' class='btn ghost' id='aiRetry' style='padding:4px 12px;margin-left:6px'>Tentar de novo</button>"+
+      (!AI.cfg().keys.groq || !AI.cfg().keys.gemini ? "<br><span class='muted'>Dica: cadastre também a chave do outro serviço em Configurar IA; o app troca sozinho quando um estiver ocupado.</span>" : "");
+  }finally{ S.aiBusy = false; $("#aiGen").disabled = false; $("#txtTools").classList.remove("busy"); }
+}
+
+/* ---------- comentários lance a lance ---------- */
+const CM_BLOCK = 40;
+/* {n: comentário do meio-lance n, _b: {fim do bloco: marca das orientações usadas}} */
+function cmLoad(id, N){
+  const all = LS.get("cmall:"+id, null) || {};
+  if(!all._b){ all._b = {}; for(let to = CM_BLOCK; to < N + CM_BLOCK; to += CM_BLOCK){ const t = Math.min(N, to); if(all[t]) all._b[t] = ""; } }
+  return all;
+}
+/* "none" = nada feito, "part" = falta bloco, "old" = orientações mudaram, "done" = em dia */
+function cmState(all, N){
+  let done = 0, old = 0, tot = 0; const tag = guideTag();
+  for(let from = 1; from <= N; from += CM_BLOCK){ const t = Math.min(N, from + CM_BLOCK - 1); tot++; if(all._b[t] != null){ done++; if(all._b[t] !== tag) old++; } }
+  return !done ? "none" : done < tot ? "part" : old ? "old" : "done";
+}
+const cmKey = () => S.g ? "cm:"+S.g.meta.id+":"+S.ply : "";
+const COACH_ONE =
+"Você é um treinador de xadrez brasileiro comentando UM lance da partida do seu aluno. Escreva em português do Brasil, falando com ele (\"você\"; o outro jogador é \"seu adversário\"). "+
+"Use SOMENTE os fatos fornecidos (posição, avaliações, linhas e ideias detectadas); não invente lances nem variantes. Escreva lances em notação portuguesa (R, D, T, B, C). "+
+"Responda só com o novo comentário, em um parágrafo, sem markdown, sem título e sem número entre colchetes.";
+async function tweakComment(kind){
+  if(!AI.ready()){ openAI(); return; }
+  const g = S.g, k = S.ply, t = TWEAK[kind];
+  if(!g || !S.an || !k || COACH.busy || COACH.tw) return;
+  const id = g.meta.id, N = g.plies.length, key = cmKey(), el = $("#coachBox .say");
+  const cur = el ? el.textContent.replace(/^IA\s+/, "").trim() : "";
+  COACH.tw = key; COACH.msg = "A IA está reescrevendo este comentário…"; renderCoach();
+  try{
+    const r = await AI.ask(guideSys(COACH_ONE), factsForAI(k, k)+"\nCOMENTÁRIO ATUAL: "+cur+"\n\nPEDIDO: "+t.ask+" "+(kind === "detail" ? "Use de 4 a 7 frases." : "Use de 1 a 3 frases."));
+    const txt = r.text.replace(/^\s*\[\d+\]\s*/, "").replace(/\*\*/g, "").replace(/\s*\n+\s*/g, " ").trim();
+    const all = cmLoad(id, N);
+    LASTTW.key = key; LASTTW.kind = kind; LASTTW.prev = all[k] || null;
+    all[k] = txt; LS.set("cmall:"+id, all);
+    COACH.msg = "";
+  }catch(e){
+    COACH.msg = /demand|overload|unavailable|quota|rate|429|503/i.test(e.message) ? "A IA gratuita está sobrecarregada agora; tente de novo em alguns minutos." : "A IA não respondeu ("+e.message+").";
+  }finally{ COACH.tw = ""; COACH.last = ""; renderCoach(); }
+}
+function undoTweak(where){
+  const p = LASTTW.prev, id = S.g.meta.id;
+  if(where === "text"){ LASTTW.key = ""; if(p){ LS.set("txt:"+id, p); renderText(p.text, p.src); } return; }
+  const all = cmLoad(id, S.g.plies.length);
+  if(p) all[S.ply] = p; else delete all[S.ply];
+  LS.set("cmall:"+id, all); LASTTW.key = ""; COACH.last = ""; renderCoach();
+}
+function tweakClick(e){
+  const b = e.target.closest("button"); if(!b) return false;
+  if(b.dataset.tw){ if(b.dataset.in === "text") genAI(b.dataset.tw); else tweakComment(b.dataset.tw); return true; }
+  if(b.dataset.undo){ undoTweak(b.dataset.undo); return true; }
+  if(b.dataset.always){ alwaysTweak(b.dataset.always); return true; }
+  if(b.dataset.regen){ genAI(); return true; }
+  return false;
+}
+$("#txtTools").addEventListener("click", tweakClick);
+
+/* ---------- janela "Orientar a IA" ---------- */
+const GUIDE_EX = ["Explique mais os planos e menos os números.", "Sou iniciante: evite termos técnicos.", "Foque nos meus erros de tática.", "Quero melhorar nos finais.", "Seja bem direto, sem elogios."];
+function openGuide(txt){
+  $("#guTxt").value = typeof txt === "string" ? txt : guide();
+  $("#guHist").checked = useHist();
+  $("#guErr").textContent = "";
+  guideForm();
+  const h = S.g ? histStats(S.g.meta) : null;
+  $("#guHistInfo").textContent = !S.g ? "Abra uma partida para ver o que já foi registrado." : h.n < 2 ? "Ainda há poucas partidas analisadas além desta. A partir de 2, a IA começa a comparar."
+    : h.n+" outras partidas analisadas."+(h.order.length ? " Erro mais comum: "+ERR_NAME[h.order[0]]+" ("+h.types[h.order[0]].n+" vezes)." : " Nenhum erro sério registrado.");
+  if(!$("#guDlg").open) $("#guDlg").showModal();
+}
+function guideForm(){
+  const v = $("#guTxt").value;
+  $("#guCount").textContent = v.length+" de "+GUIDE_MAX;
+  $("#guEx").innerHTML = GUIDE_EX.filter(x => v.indexOf(x) < 0).map(x => "<button type='button' class='chip'>"+esc(x)+"</button>").join("");
+}
+$("#guTxt").maxLength = GUIDE_MAX;
+$("#guTxt").addEventListener("input", guideForm);
+$("#guEx").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return;
+  const v = $("#guTxt").value.trim(), n = (v ? v+"\n" : "")+b.textContent; if(n.length <= GUIDE_MAX) $("#guTxt").value = n; guideForm(); });
+$("#guBtn").addEventListener("click", () => openGuide());
+$("#aiGuide").addEventListener("click", () => { $("#aiDlg").close(); openGuide(); });
+$("#guCancel").onclick = () => $("#guDlg").close();
+$("#guSave").onclick = () => {
+  if(!setSure("guide", $("#guTxt").value.trim().slice(0, GUIDE_MAX))){ $("#guErr").textContent = "Não consegui salvar: o armazenamento deste navegador está cheio ou bloqueado."; return; }
+  LS.set("useHist", $("#guHist").checked);
+  $("#guDlg").close(); syncGuide(); renderTextTools(); if(S.g) renderCoach();
+};
+function syncGuide(){ $("#guBtn").textContent = guide() ? "Orientações da IA ✓" : "Orientar a IA"; }
+syncGuide();
+
+/* ============================================================
+   Perguntar sobre um lance: a Stockfish calcula os lances citados
+   na pergunta e a IA explica com base nesses cálculos
+   ============================================================ */
+const ASK = { ctx: null, busy: false };
+const ASK_SYS =
+"Você é um treinador de xadrez brasileiro respondendo a uma pergunta do aluno sobre uma posição da partida dele. Escreva em português do Brasil, falando com ele (\"você\"). "+
+"Responda primeiro à pergunta, de forma direta, e depois explique o porquê com as peças e casas da posição e com as linhas calculadas pela Stockfish. "+
+"Use SOMENTE os fatos fornecidos: não invente lances, variantes nem avaliações. Se um lance citado não for legal, diga isso e explique o motivo pela posição. "+
+"Se os cálculos não bastarem para responder, diga o que falta em vez de adivinhar. Um lance está errado só quando a avaliação piora de forma clara para quem joga. "+
+"Escreva lances em notação portuguesa (R, D, T, B, C). De 2 a 6 frases, sem títulos nem listas.";
+function askCtx(){
+  const g = S.g; if(!g) return null;
+  if(S.vari){ const v = S.vari, i = v.idx; return { ply: v.base+i, vari: true, fen: v.fens[i], prev: i ? v.fens[i-1] : null, last: i ? v.sans[i-1] : null, lm: i ? v.ucis[i-1] : null }; }
+  const k = S.ply, p = g.plies[k-1];
+  return { ply: k, vari: false, fen: g.fens[k], prev: k ? g.fens[k-1] : null, last: p ? p.san : null, lm: p ? p.from+p.to : null };
+}
+/* lances que a pergunta cita: "Cxe5", "dama em h5", "capturar", "xeque", "roque"... */
+function askMoves(text, fen){
+  const legal = new Chess(fen).moves({ verbose: true }), t = " "+text+" ", low = t.toLowerCase(), hit = [], bad = [];
+  const add = l => l.forEach(m => { if(!hit.some(x => x.san === m.san)) hit.push(m); });
+  const EN = { R: "k", D: "q", T: "r", B: "b", C: "n", N: "n", Q: "q", K: "k" }, WORD = { rei: "k", dama: "q", rainha: "q", torre: "r", bispo: "b", cavalo: "n", "peão": "p", peao: "p" };
+  let m;
+  const re = /(^|[^A-Za-z0-9])([RDTBCNQK])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=([DTBCNQR]))?(?![A-Za-z0-9])/g;
+  while((m = re.exec(t))){
+    const word = (low.slice(0, m.index+1).match(/(rei|dama|rainha|torre|bispo|cavalo|pe[ãa]o)(?:\s+(?:em|de|para|pra|na|no|a|toma|captura|come|jogar?|vai))*\s*$/) || [])[1];
+    const pc = m[2] ? EN[m[2]] : word ? WORD[word] : null;
+    const fit = legal.filter(x => x.to === m[6] && (!pc || x.piece === pc) && (!m[3] || x.from[0] === m[3]) && (!m[4] || x.from[1] === m[4]) && (!m[7] || x.promotion === EN[m[7]]));
+    if(pc || m[3] || m[5]){ if(fit.length) add(fit); else if(!word) bad.push(m[0].replace(/^[^A-Za-z]/, "").trim()); }
+    else { const pawn = fit.filter(x => x.piece === "p"); add(pawn.length ? pawn : fit); }
+  }
+  if(/roque|rocar|roca\b|O-O|0-0/i.test(t)){ const c = legal.filter(x => /^O-O/.test(x.san)); if(c.length) add(c); else bad.push("roque"); }
+  if(!hit.length || /capturas\b/.test(low)) if(/captur|tomar|\btomo\b|comer|pegar|troca/.test(low)) add(legal.filter(x => x.captured).sort((a, b) => VAL[b.captured] - VAL[a.captured]));
+  if(/xeque/.test(low) && !/mate/.test(low)) add(legal.filter(x => /[+#]/.test(x.san)));
+  return { hit: hit.slice(0, 6), bad: bad.filter((x, i, a) => a.indexOf(x) === i) };
+}
+async function askCalc(q, c, st){
+  const D = 14, MS = 2500, me = S.g.meta.color, out = [];
+  st("Carregando a Stockfish…"); await Engine.load();
+  const evalOf = async fen => terminalEval(fen) || await Engine.search(fen, D, MS);
+  const flat = l => l.replace(/<[^>]+>/g, "");
+  // "aqui" costuma ser a vez do aluno: se quem joga agora é o adversário, vale a posição de antes do lance dele
+  const now = { fen: c.fen, ply: c.ply, name: "posição mostrada" }, prev = c.prev ? { fen: c.prev, ply: c.ply-1, name: "posição antes de "+moveLabel(c.ply, c.last) } : null;
+  let order = [now].concat(prev || []);
+  const turn = f => f.split(" ")[1];
+  if(prev && turn(now.fen) !== me && turn(prev.fen) === me) order = [prev, now];
+  const found = order.map(p => askMoves(q, p.fen));
+  let ix = found.findIndex(x => x.hit.length); if(ix < 0) ix = 0;
+  const main = order[ix], list = found[ix].hit, bad = found[ix].bad.filter(b => found.every(x => x.bad.indexOf(b) >= 0));
+  const facts = [];
+  for(const p of order){
+    st("Stockfish: calculando a "+p.name+"…");
+    const e = p.ev = await evalOf(p.fen);
+    const L = e.pv && e.pv.length ? pvToLine(p.fen, e.pv, 6).sans : [];
+    facts.push((p.name[0].toUpperCase()+p.name.slice(1))+": "+posText(p.fen)+". Fatos: "+posFacts(p.fen)+". Avaliação "+fmtEval(e)+(L.length ? "; melhor lance e continuação: "+lineText(p.ply+1, L) : "")+".");
+    if(L.length) out.push({ t: "Melhor "+(p === now ? "agora" : "no lugar de "+moveLabel(c.ply, c.last)), l: lineText(p.ply+1, L), e: fmtEval(e) });
+  }
+  if(c.last) facts.push("Último lance jogado: "+moveLabel(c.ply, c.last)+(c.vari ? " (numa linha da Stockfish, não na partida)" : "")+".");
+  facts.push("Lances legais na "+main.name+": "+new Chess(main.fen).moves().map(pt).join(" ")+".");
+  bad.forEach(b => facts.push("A pergunta cita "+b+", que NÃO é um lance legal na "+main.name+"."));
+  const side = turn(main.fen);
+  for(const m of list){
+    st("Stockfish: calculando "+moveLabel(main.ply+1, m.san)+"…");
+    const b = new Chess(main.fen); b.move(m.san);
+    const e = await evalOf(b.fen()), L = e.pv && e.pv.length ? pvToLine(b.fen(), e.pv, 5).sans : [];
+    const line = lineText(main.ply+1, [m.san].concat(L)), loss = winFor(main.ev, side) - winFor(e, side);
+    const ideas = moveIdeas(main.fen, m, main.ply+1, S.an && S.an.ph).slice(0, 2).map(x => flat(x.t)).join(" ");
+    facts.push("Se jogar "+moveLabel(main.ply+1, m.san)+" na "+main.name+": avaliação "+fmtEval(e)+", chance de vitória de quem joga "+(loss >= 1 ? "cai "+loss.toFixed(0)+" pontos em relação ao melhor lance" : "fica igual à do melhor lance")+"; continuação: "+line+(ideas ? ". Ideias: "+ideas : "."));
+    out.push({ t: "Se jogar "+pt(m.san), l: line, e: fmtEval(e) });
+  }
+  // ameaça: o que o outro lado faria se quem joga passasse a vez
+  if(/amea[çc]|perigo|quer fazer|o que .*advers/i.test(q)){
+    const f = now.fen.split(" "), chk = new Chess(now.fen).inCheck();
+    if(!chk){
+      f[1] = f[1] === "w" ? "b" : "w"; f[3] = "-";
+      try{ const nf = f.join(" "); new Chess(nf); const e = await evalOf(nf), L = e.pv && e.pv.length ? pvToLine(nf, e.pv, 4).sans : [];
+        if(L.length){ const sq = L.map(pt).join(" "); facts.push("AMEAÇA: se as "+colorName(turn(now.fen))+" passassem a vez, as "+colorName(f[1])+" jogariam "+sq+" (avaliação "+fmtEval(e)+")."); out.push({ t: "Ameaça", l: sq, e: fmtEval(e) }); }
+      }catch(x){ /* posição sem lance nulo possível */ }
+    }
+  }
+  return { facts: facts.join("\n"), calc: out };
+}
+const askList = id => LS.get("ask:"+id, []) || [];
+const askKey = c => (c.vari ? "v" : "")+c.fen.split(" ").slice(0, 2).join(" ");
+function openAsk(){
+  const c = askCtx(); if(!c) return;
+  ASK.ctx = c;
+  const lm = c.lm ? [c.lm.slice(0, 2), c.lm.slice(2, 4)] : null;
+  $("#askBoard").innerHTML = staticBoard(c.fen, { flip: S.flip, lm });
+  $("#askWhere").innerHTML = c.last ? "<b>"+(c.vari ? "Linha da Stockfish, " : "Depois de ")+esc(moveLabel(c.ply, c.last))+"</b><br><span class='muted'>Jogam as "+colorName(c.fen.split(" ")[1])+".</span>" : "<b>Posição inicial</b>";
+  $("#askEx").innerHTML = (c.last ? ["Qual é a ideia de "+pt(c.last)+"?"] : []).concat(["O que meu adversário ameaça?", "Que capturas eu tenho aqui?", "Qual era o melhor plano?"]).map(x => "<button type='button' class='chip'>"+esc(x)+"</button>").join("");
+  $("#askMsg").textContent = AI.ready() ? "" : "Sem IA configurada, a resposta mostra só os cálculos da Stockfish.";
+  $("#askTxt").value = "";
+  renderAsk();
+  if(!$("#askDlg").open) $("#askDlg").showModal();
+}
+function renderAsk(){
+  const c = ASK.ctx, l = askList(S.g.meta.id).filter(x => x.key === askKey(c));
+  $("#askOut").innerHTML = l.slice().reverse().map(x => "<div class='qa'><p class='q'>"+esc(x.q)+"</p>"+(x.a ? "<p><span class='tag ai'>IA</span> "+esc(x.a).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n+/g, "<br>")+"</p>" : "")+
+    "<details"+(x.a ? "" : " open")+"><summary>O que a Stockfish calculou</summary><ul>"+x.calc.map(y => "<li><b>"+esc(y.t)+"</b> ("+esc(y.e)+"): "+esc(y.l)+"</li>").join("")+"</ul></details></div>").join("");
+}
+async function sendAsk(){
+  const q = $("#askTxt").value.trim(), c = ASK.ctx; if(!q || ASK.busy || !c) return;
+  const g = S.g, id = g.meta.id, m = g.meta, st = t => { $("#askMsg").textContent = t; };
+  ASK.busy = true; $("#askGo").disabled = true;
+  try{
+    const r = await askCalc(q, c, st);
+    const item = { key: askKey(c), ply: c.ply, q, a: "", calc: r.calc }; let err = "";
+    if(AI.ready()){
+      const before = askList(id).filter(x => x.key === item.key && x.a).slice(-2).map(x => "Pergunta: "+x.q+"\nResposta: "+x.a).join("\n");
+      const elo = m.color === "w" ? m.wElo : m.bElo;
+      try{ item.a = (await AI.ask(guideSys(ASK_SYS), "O aluno jogou de "+colorName(m.color)+(elo ? " e tem rating "+elo : "")+". Avaliações do ponto de vista das brancas, em peões.\n"+r.facts+(before ? "\n\nCONVERSA ANTERIOR:\n"+before : "")+"\n\nPERGUNTA DO ALUNO: "+q, t => st("A IA está respondendo: "+t))).text.trim(); }
+      catch(e){ err = "A IA não respondeu agora ("+(/demand|overload|unavailable|quota|rate|429|503/i.test(e.message) ? "serviço gratuito ocupado" : e.message)+"). Ficaram os cálculos da Stockfish; pergunte de novo em alguns minutos."; }
+    }
+    LS.set("ask:"+id, askList(id).concat(item).slice(-30));
+    st(err); if(!err || !AI.ready()) $("#askTxt").value = "";
+    if(S.g && S.g.meta.id === id && ASK.ctx){ renderAsk(); $("#askOut").scrollIntoView({ block: "nearest" }); }
+  }catch(e){ st("Não consegui calcular: "+(e.message || e)); }
+  finally{ ASK.busy = false; $("#askGo").disabled = false; }
+}
+$("#askBtn").addEventListener("click", openAsk);
+$("#askGo").addEventListener("click", sendAsk);
+$("#askTxt").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendAsk(); } });
+$("#askEx").addEventListener("click", e => { const b = e.target.closest(".chip"); if(b && !ASK.busy){ $("#askTxt").value = b.textContent; sendAsk(); } });
+$("#askClose").onclick = () => $("#askDlg").close();
+
+/* ============================================================
+   Mais cálculo nos momentos decisivos: refaz com mais profundidade só as
+   posições em volta das maiores viradas. Se o novo cálculo criar outra virada
+   ao lado, ela também é conferida (até o limite).
+   ============================================================ */
+async function deepenKeys(ev, fens, depth, onStep, stop){
+  const MAX = 8, deep = depth + 6, ms = depth >= 18 ? 9000 : depth <= 10 ? 2500 : 4500, done = new Set();
+  while(done.size < MAX){
+    let pick = null, big = 10;
+    for(let k = 1; k < ev.length; k++){
+      const sw = Math.abs(winW(ev[k]) - winW(ev[k-1])); if(sw < big) continue;
+      const i = !done.has(k-1) && !ev[k-1].t ? k-1 : !done.has(k) && !ev[k].t ? k : null;
+      if(i != null){ big = sw; pick = i; }
+    }
+    if(pick == null) break;
+    onStep(done.size + 1, MAX);
+    ev[pick] = await Engine.search(fens[pick], deep, ms);
+    if(stop()) return null;
+    done.add(pick);
+  }
+  return done.size;
+}
+
+/* ============================================================
    Interface v2: tabuleiro estilo Chess.com, abas, acessibilidade
    ============================================================ */
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -4382,7 +4880,7 @@ function openGame(meta, restore){
   S.ply = 0; S.flip = meta.color === "b"; S.vari = null; S.ev = null; S.an = null;
   BOARD.pcs.forEach(p => p.el.remove()); BOARD.pcs = [];
   renderList();
-  $("#repEmpty").hidden = true; $("#anCtl").hidden = false; $("#anOut").hidden = true;
+  $("#repEmpty").hidden = true; $("#anCtl").hidden = false; $("#anOut").hidden = true; $("#askRow").hidden = false; COACH.msg = "";
   $("#text").innerHTML = ""; $("#anMsg").textContent = ""; $("#aiMsg").textContent = "";
   $("#graphWrap").style.display = "none";
   renderMoves();
@@ -4626,9 +5124,14 @@ async function analyze(){
       ev[i] = terminalEval(g.fens[i]) || await Engine.search(g.fens[i], depth, depth >= 18 ? 6000 : 2500);
     }
     if(tok !== S.anTok) return;
+    const nDeep = await deepenKeys(ev, g.fens, depth, (i, n) => {
+      msg("Aprofundando os momentos decisivos ("+i+" de até "+n+")…");
+      $("#prog").firstElementChild.style.width = "100%";
+    }, () => tok !== S.anTok);
+    if(tok !== S.anTok) return;
     S.ev = ev; S.evDepth = depth;
     LS.set("an:"+g.meta.id, { n: g.fens.length, ev, d: depth });
-    msg("Análise feita com "+Engine.name+", profundidade "+depth+".");
+    msg("Análise feita com "+Engine.name+", profundidade "+depth+(nDeep ? " (até "+(depth+6)+" nos momentos decisivos)" : "")+".");
     finishAnalysis(false);
   }catch(e){
     msg("Erro: "+(e.message || e));
@@ -4653,7 +5156,7 @@ function renderStats(){
     t += "<tr><th scope='row'>"+icon(c)+CLS_UI[c].label+"</th><td class='tx-"+c+"'>"+(cnt.w[c]||0)+"</td><td class='tx-"+c+"'>"+(cnt.b[c]||0)+"</td></tr>";
   });
   $("#sum").innerHTML = t+"</tbody>";
-  renderKeyMoments(); saveTrain();
+  renderKeyMoments(); saveTrain(); saveHist();
 }
 function drawGraph(){
   const ev = S.ev, n = ev.length - 1, svg = $("#graph");
@@ -4704,6 +5207,7 @@ function renderText(src, kind){
   const tag = kind === "ai" ? "<span class='tag ai'>Texto escrito por IA ("+esc(S.aiUsed ? AI.name[S.aiUsed.prov] : (AI.cfg().prov === "groq" ? "Groq" : "Gemini"))+")</span>" : "<span class='tag rule'>Texto automático (sem IA)</span>";
   $("#text").innerHTML = "<div class='hint' style='margin:12px 0 4px'>"+tag+" <span class='muted'>Clique em qualquer lance para vê-lo no tabuleiro. Os azuis mostram a linha que a Stockfish recomendava.</span></div>"+html;
   S.textSrc = src; S.textKind = kind;
+  renderTextTools();
 }
 
 /* ---------- PDF ---------- */
@@ -4798,25 +5302,6 @@ const AI = {
     const e = new Error(errors.length ? errors[errors.length-1] : "nenhuma chave configurada"); e.all = errors; throw e;
   }
 };
-async function genAI(){
-  if(!AI.ready()){ openAI(); return; }
-  $("#aiGen").disabled = true;
-  const st = t => $("#aiMsg").textContent = "A IA está escrevendo a análise: "+t;
-  try{
-    const r = await AI.ask(SYS_PROMPT, "Escreva a análise final desta partida para o aluno.\n\n"+buildFacts(), st);
-    S.aiUsed = r;
-    renderText(r.text, "ai");
-    LS.set("txt:"+S.g.meta.id, { text: r.text, src: "ai", prov: r.prov, model: r.model });
-    $("#aiMsg").textContent = "";
-  }catch(e){
-    const busy = /demand|overload|unavailable|quota|rate|429|503|ocupad/i.test(e.message);
-    $("#aiMsg").innerHTML = "<span class='err'>"+(busy
-      ? "Os serviços de IA gratuitos estão sobrecarregados agora. Mantive o texto automático; tente de novo em alguns minutos."
-      : "A IA não respondeu ("+esc(e.message)+"). Mantive o texto automático.")+"</span> "+
-      "<button type='button' class='btn ghost' id='aiRetry' style='padding:4px 12px;margin-left:6px'>Tentar de novo</button>"+
-      (!AI.cfg().keys.groq || !AI.cfg().keys.gemini ? "<br><span class='muted'>Dica: cadastre também a chave do outro serviço em Configurar IA; o app troca sozinho quando um estiver ocupado.</span>" : "");
-  }finally{ $("#aiGen").disabled = false; }
-}
 function aiProvSel(){ const r = document.querySelector("input[name=aiProvR]:checked"); return r ? r.value : "gemini"; }
 function aiForm(keepModel){
   const prov = aiProvSel(), fb = $("#aiFb").checked, none = prov === "none";
@@ -4855,7 +5340,7 @@ $("#aiTest").addEventListener("click", async () => {
   }catch(e){ out.innerHTML = "<span class='err'>Não funcionou: "+esc(e.status === 401 || e.status === 403 || /API key/i.test(e.message) ? "a chave parece errada." : e.status === 429 || e.status >= 500 ? "o serviço está ocupado agora, tente mais tarde." : e.message)+"</span>"; }
   finally{ $("#aiTest").disabled = false; }
 });
-$("#aiMsg").addEventListener("click", e => { if(e.target.id === "aiRetry") genAI(); });
+$("#aiMsg").addEventListener("click", e => { if(e.target.id === "aiRetry") genAI(S.lastTw); });
 
 /* ============================================================
    Comentarista (opcional): comenta cada lance como um treinador,
@@ -5090,6 +5575,10 @@ function factsForAI(from, to){
   const g = S.g, m = g.meta, an = S.an, ev = S.ev, me = m.color;
   let f = "Partida: "+m.white+(m.wElo ? " ("+m.wElo+")" : "")+" (brancas) x "+m.black+(m.bElo ? " ("+m.bElo+")" : "")+" (pretas), ritmo "+(m.speed || "?")+". "+
     "O aluno é "+(me === "w" ? m.white : m.black)+" e jogou de "+colorName(me)+". Resultado: "+m.result+" "+(m.term || "")+". Abertura: "+(m.opening || "não informada")+".\n";
+  const N = to - from + 1;
+  f += "Posição antes do primeiro lance da lista: "+posText(g.fens[from-1])+".\n";
+  // posição completa só nos lances que mais pesaram (cota gratuita)
+  const full = new Set(N === 1 ? [from] : an.moves.slice(from-1, to).filter(x => x.cls && x.cls !== "best").sort((a, b) => b.drop - a.drop).slice(0, 7).map(x => x.ply));
   if(from > 1) f += "Lances anteriores: "+g.plies.slice(0, from-1).map(x => moveLabel(x.ply, x.san)).join(" ")+"\n";
   f += "\nLANCES A COMENTAR (avaliação do ponto de vista das brancas, em peões):\n";
   for(let k = from; k <= to; k++){
@@ -5103,9 +5592,10 @@ function factsForAI(from, to){
     const e1 = ev[k]; if(e1 && e1.pv && e1.pv[0] && k < g.plies.length){ const L = pvToLine(g.fens[k], e1.pv, 3); f += "; melhor resposta agora: "+lineText(k+1, L.sans); }
     if(mv.punish) f += "; aproveitou o erro anterior";
     if(mv.missed) f += "; não aproveitou o erro anterior";
+    if(full.has(k)) f += "; posição antes do lance: "+posText(g.fens[k-1])+"; fatos: "+posFacts(g.fens[k-1]);
     f += "\n";
   }
-  return f;
+  return f+histFacts();
 }
 const COACH_SYS =
 "Você é um treinador de xadrez brasileiro, didático e animado, comentando lance a lance a partida do seu aluno, como um comentarista sentado ao lado dele. "+
@@ -5113,22 +5603,28 @@ const COACH_SYS =
 "explicando a IDEIA do lance com conceitos de xadrez da fase: na abertura (desenvolvimento, centro, roque, tempos, dama cedo), no meio-jogo (planos, peças ativas, "+
 "colunas abertas, casas fracas, estrutura de peões, segurança do rei, táticas como garfo, cravada, ataque duplo, ataque descoberto, sobrecarga) e no final (rei ativo, peões passados, "+
 "oposição, torre atrás do peão passado). Nos erros, explique por que foi ruim e qual era a ideia do lance melhor. Nos lances simples, seja breve. Varie as frases e não repita fórmulas. "+
-"Use SOMENTE os fatos fornecidos (avaliações, linhas e ideias detectadas); não invente lances nem variantes. Escreva lances em notação portuguesa (R, D, T, B, C). "+
+"Quando a posição for fornecida, cite as peças e casas que importam, sem afirmar nada que ela não mostre. Se um erro repetir o HISTÓRICO DO ALUNO, avise em poucas palavras. "+
+"Use SOMENTE os fatos fornecidos (posições, avaliações, linhas e ideias detectadas); não invente lances nem variantes. Escreva lances em notação portuguesa (R, D, T, B, C). "+
 "Sem markdown e sem títulos. FORMATO OBRIGATÓRIO: uma linha por lance, começando pelo número entre colchetes, por exemplo:\n[12] Comentário do lance 12.\n[13] Comentário do lance 13.";
 async function coachAIAll(){
   if(!AI.ready()){ openAI(); return; }
   if(!S.an || COACH.busy) return;
-  const g = S.g, id = g.meta.id, N = g.plies.length, all = aiComments() || {};
+  const g = S.g, id = g.meta.id, N = g.plies.length, all = cmLoad(id, N), tag = guideTag();
   COACH.busy = id; renderCoach();
   const msg = t => { const el = $("#cAIMsg"); if(el && S.g && S.g.meta.id === id){ el.hidden = false; el.textContent = t; } };
   let fail = "";
   try{
-    for(let from = 1; from <= N; from += 40){
-      const to = Math.min(N, from + 39);
-      if(all[to]) continue;
-      const r = await AI.ask(COACH_SYS, factsForAI(from, to), t => msg("A IA está comentando os lances "+from+" a "+to+" de "+N+": "+t));
-      r.text.replace(/\r/g, "").split("\n").forEach(l => { const mm = l.match(/^\s*\[?(\d{1,3})\]?\s*[:.)\-–]?\s*(.+)$/); if(mm && +mm[1] >= from && +mm[1] <= to) all[+mm[1]] = mm[2].replace(/\*\*/g, "").trim(); });
-      all[to] = all[to] || " ";
+    await fillHist();
+    for(let from = 1; from <= N; from += CM_BLOCK){
+      const to = Math.min(N, from + CM_BLOCK - 1);
+      if(all._b[to] === tag) continue;
+      if(!S.g || S.g.meta.id !== id){ break; }   // trocou de partida: continua quando ela for aberta de novo
+      const r = await AI.ask(guideSys(COACH_SYS), factsForAI(from, to), t => msg("A IA está comentando os lances "+from+" a "+to+" de "+N+": "+t));
+      const got = {};
+      r.text.replace(/\r/g, "").split("\n").forEach(l => { const mm = l.match(/^\s*\[?(\d{1,3})\]?\s*[:.)\-–]?\s*(.+)$/); if(mm && +mm[1] >= from && +mm[1] <= to) got[+mm[1]] = mm[2].replace(/\*\*/g, "").trim(); });
+      if(!Object.keys(got).length) throw new Error("resposta fora do formato");
+      for(let k = from; k <= to; k++) delete all[k];
+      Object.assign(all, got); all._b[to] = tag;
       LS.set("cmall:"+id, all);
       if(S.g && S.g.meta.id === id){ COACH.last = ""; renderCoach(); }
     }
@@ -5149,14 +5645,18 @@ function renderCoach(){
   const key = S.g ? S.g.meta.id+":"+(S.vari ? "v"+S.vari.base+"."+S.vari.idx : S.ply) : "";
   const all = aiComments(), ai = S.g && !S.vari && all && all[S.ply] && all[S.ply].trim();
   const busy = S.g && COACH.busy === S.g.meta.id;
-  const done = all && S.g && all[S.g.plies.length];
-  const canAI = S.g && S.an && !busy && !done;
+  const st = S.g ? cmState(cmLoad(S.g.meta.id, S.g.plies.length), S.g.plies.length) : "none";
+  const canAI = S.g && S.an && !busy && st !== "done";
+  const tw = S.g && S.an && !S.vari && S.ply > 0 && !busy && AI.ready();
+  if(COACH.msgKey !== key){ COACH.msgKey = key; if(!COACH.tw) COACH.msg = ""; }
+  const note = busy ? "A IA está comentando a partida…" : COACH.msg || "";
   box.innerHTML = "<div class='hd'><span>Comentarista</span><span class='sp'>"+
-    (canAI ? "<button type='button' id='cAI' title='A IA comenta todos os lances da partida de uma vez'>"+(AI.ready() ? (all ? "Continuar com IA" : "Comentar com IA") : "Usar IA")+"</button>" : "")+
+    (canAI ? "<button type='button' id='cAI' title='A IA comenta todos os lances da partida de uma vez'>"+(AI.ready() ? ({ none: "Comentar com IA", part: "Continuar com IA", old: "Refazer com as novas orientações" })[st] : "Usar IA")+"</button>" : "")+
     "<button type='button' id='cVoice' aria-pressed='"+COACH.voice+"' title='Ler os comentários em voz alta'>Voz</button></span></div>"+
     (COACH.voice ? voiceControls() : "")+
     (ai ? "<p class='say'><span class='tag ai'>IA</span> "+esc(ai)+"</p>" : "<p class='say'>"+coachHTML()+"</p>")+
-    "<p class='ai muted' id='cAIMsg'"+(busy ? "" : " hidden")+">"+(busy ? "A IA está comentando a partida…" : "")+"</p>";
+    "<p class='ai muted' id='cAIMsg'"+(note ? "" : " hidden")+">"+esc(note)+"</p>"+
+    (tw && !COACH.tw ? "<div class='twk' role='group' aria-label='Ajustar este comentário'>"+tweakBtns("cm")+afterTweak("cm", cmKey())+"</div>" : "");
   if(key !== COACH.last){ COACH.last = key; speakCoach(); }
 }
 
@@ -5227,7 +5727,7 @@ function saveGames(){
   const data = { user: S.userName, site: S.site, at: Date.now(), games: S.games };
   try{ localStorage.setItem("xs-games", JSON.stringify(data)); }
   catch(e){ // sem espaço: libera análises antigas e tenta de novo
-    Object.keys(localStorage).filter(x => /^xs-(an|txt|cm):/.test(x)).forEach(x => localStorage.removeItem(x));
+    Object.keys(localStorage).filter(x => /^xs-(an|txt|cm|cmall|ask):/.test(x)).forEach(x => localStorage.removeItem(x));
     try{ localStorage.setItem("xs-games", JSON.stringify(data)); }catch(e2){}
   }
 }
@@ -5293,6 +5793,7 @@ $("#peek").addEventListener("click", e => {
   if(b.id === "pkPrev") return step(-1);
   if(b.id === "pkNext") return step(1);
   if(b.id === "pkClose") return closePeek();
+  if(b.id === "pkAsk") return openAsk();
   if(b.id === "pkBig"){ closePeek(); return $("#left").scrollIntoView({ behavior: "smooth" }); }
   mvClick(e);
 });
@@ -5301,6 +5802,7 @@ $("#posInfo").addEventListener("click", mvClick);
 $("#coachBox").addEventListener("click", e => {
   if(e.target.id === "cVoice"){ COACH.voice = !COACH.voice; LS.set("coachVoice", COACH.voice); if(!COACH.voice && window.speechSynthesis) speechSynthesis.cancel(); COACH.last = ""; renderCoach(); return; }
   if(e.target.id === "cAI") return coachAIAll();
+  if(tweakClick(e)) return;
   mvClick(e);
 });
 $("#coachBox").addEventListener("change", e => { if(e.target.id === "cVoiceSel"){ VOICE.name = e.target.value; LS.set("coachVoiceName", VOICE.name); COACH.last = ""; renderCoach(); } });
@@ -5318,7 +5820,7 @@ $("#bCoach").onclick = () => { COACH.on = !COACH.on; LS.set("coach", COACH.on); 
   }, { passive: true });
 })();
 document.addEventListener("keydown", e => {
-  if(!S.g || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || $("#aiDlg").open) return;
+  if(!S.g || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || document.querySelector("dialog[open]")) return;
   if(document.activeElement.getAttribute("role") === "tab") return;
   if(e.key === "ArrowLeft"){ step(-1); e.preventDefault(); }
   else if(e.key === "ArrowRight"){ step(1); e.preventDefault(); }
@@ -5336,7 +5838,7 @@ document.querySelectorAll("[role=tab]").forEach((b, i, all) => {
   });
 });
 $("#anBtn").addEventListener("click", () => { S.anTok = (S.anTok||0)+1; LS.set("txt:"+S.g.meta.id, null); analyze(); });
-$("#aiGen").addEventListener("click", genAI);
+$("#aiGen").addEventListener("click", () => genAI());
 $("#pdfBtn").addEventListener("click", exportPDF);
 $("#aiBtn").addEventListener("click", openAI);
 $("#aiCancel").onclick = () => $("#aiDlg").close();

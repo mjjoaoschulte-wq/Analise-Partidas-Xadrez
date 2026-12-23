@@ -866,7 +866,7 @@ async function genAIReport() {
   b.disabled = true;
   try {
     const sys = SC_SYS.replace("{SEC}", isMe() ? "O que estudar e como melhorar" : "Como enfrentar este adversário (com qual abertura e linha entrar, com cada cor)");
-    const r = await AI.ask(sys, "Escreva o relatório.\n\n" + factsAI(), t => m.textContent = "A IA está escrevendo: " + t);
+    const r = await AI.ask(typeof guideSys === "function" ? guideSys(sys) : sys, "Escreva o relatório.\n\n" + factsAI(), t => m.textContent = "A IA está escrevendo: " + t);
     SC.ai = { text: r.text, prov: AI.name ? AI.name[r.prov] : r.prov, model: r.model };
     ST.set("ai:" + key(), SC.ai);
     q("#scBody").innerHTML = body();
