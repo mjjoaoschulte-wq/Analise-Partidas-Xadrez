@@ -6,6 +6,7 @@
      funcionaram contra ele e lances do repertório que a Stockfish desaprova
    - pontos fortes e fracos: aberturas, táticas, estratégia (meio-jogo),
      finais e tempo (estatísticas + análise da Stockfish das partidas)
+   - também aceita partidas de arquivo PGN (importar.js chama scoutGames)
    - texto opcional da IA gratuita (a mesma configurada no app)
    Usa as funções do app principal (index.html): Chess, Engine, AI, loadGame,
    phases, reasonFor, winFor, staticBoard, pt, moveLabel, lineText...
@@ -39,6 +40,7 @@ const SC = {
   user: "", games: [], parsed: [], B: null, D: null, tok: 0, busy: false, ai: null
 };
 const isMe = () => SC.mode === "me";
+const siteName = () => SC.src === "pgn" ? "arquivo PGN" : SC.site === "chesscom" ? "Chess.com" : "Lichess";
 /* textos que mudam conforme quem está sendo analisado */
 const W = {
   who: () => isMe() ? "você" : "o adversário",
@@ -158,7 +160,7 @@ view.innerHTML = `
     <button class="btn" id="scGo" type="button">Analisar</button>
     <span id="scMsg" class="full" role="status" aria-live="polite"></span>
   </div>
-  <div id="scOut"><div class="sc-empty">Digite o usuário de um adversário (ou o seu, em <b>Meu jogo</b>) e clique em <b>Analisar</b>. O app baixa as partidas e monta o repertório de aberturas, como enfrentá-lo e os pontos fortes e fracos.</div></div>
+  <div id="scOut"><div class="sc-empty">Digite o usuário de um adversário (ou o seu, em <b>Meu jogo</b>) e clique em <b>Analisar</b>, ou use um <b>Arquivo PGN</b>. O app baixa as partidas e monta o repertório de aberturas, como enfrentá-lo e os pontos fortes e fracos.</div></div>
 </div>`;
 document.body.appendChild(view);
 const pv = document.createElement("div");
@@ -246,8 +248,8 @@ async function run() {
     const raw = SC.site === "chesscom" ? await fetchCC(user, n, speed, msg) : await fetchLI(user, n, speed);
     const metas = raw.map(s => mkMeta(s, user)).filter(Boolean).sort((a, b) => b.t - a.t);
     if (!metas.length) { msg("Nenhuma partida encontrada" + (speed !== "all" ? " nesse ritmo." : ".")); return; }
-    SC.user = user; SC.games = metas; SC.D = null; SC.ai = null;
-    await parseAll(msg);
+    SC.user = user; SC.src = null; SC.games = metas; SC.D = null; SC.ai = null;
+    if (!await parseAll(msg)) return;
     ST.set("last", { user, site: SC.site, mode: SC.mode, speed, at: Date.now(), games: metas });
     msg(plural(metas.length, "partida baixada", "partidas baixadas") + ".");
     SC.busy = false;
@@ -256,28 +258,45 @@ async function run() {
     msg("Não consegui baixar: " + (e.message || e));
   } finally { SC.busy = false; q("#scGo").disabled = false; }
 }
+/* partidas vindas de um arquivo PGN (importar.js) */
+window.scoutGames = async function (metas, name, mode, note) {
+  if (SC.busy) stopDeep();
+  SC.tok++; SC.user = name; SC.src = "pgn"; SC.mode = mode; SC.games = metas; SC.D = null; SC.ai = null; SC.B = null;
+  ST.set("mode", mode);
+  view.hidden = false; document.body.classList.add("scouting");
+  q("#scUser").value = ""; syncForm();
+  const msg = t => q("#scMsg").textContent = t;
+  q("#scOut").innerHTML = "";
+  if (!await parseAll(msg)) return;
+  ST.set("last", { user: name, site: SC.site, src: SC.src, mode, speed: "all", at: Date.now(), games: metas });
+  SC.D = ST.get("deep:" + key(), null); SC.ai = ST.get("ai:" + key(), null);
+  render(); msg(note);
+};
 async function parseAll(msg) {
-  SC.parsed = [];
-  for (let i = 0; i < SC.games.length; i++) {
-    if (i % 10 === 0) { msg && msg("Lendo partidas… " + i + " de " + SC.games.length); await tick(); }
-    let g = null; try { g = loadGame(SC.games[i]); g.ph = phases(g); } catch (e) { g = null; }
-    SC.parsed.push(g);
+  const games = SC.games, parsed = [];
+  for (let i = 0; i < games.length; i++) {
+    if (i % 10 === 0) { msg && msg("Lendo partidas… " + i + " de " + games.length); await tick(); if (SC.games !== games) return false; }
+    let g = null; try { g = loadGame(games[i]); g.ph = phases(g); } catch (e) { g = null; }
+    parsed.push(g);
   }
-  SC.B = basics();
+  SC.parsed = parsed; SC.B = basics();
+  return true;     // false: trocaram de jogador no meio da leitura
 }
 function restoreLast() {
   const sv = ST.get("last", null);
   if (!sv || !sv.games || !sv.games.length) return;
-  SC.user = sv.user; SC.site = sv.site; SC.mode = sv.mode || SC.mode; SC.games = sv.games;
-  q("#scUser").value = sv.user; syncForm(); q("#scUser").value = sv.user;
-  parseAll().then(() => {
+  SC.user = sv.user; SC.site = sv.site; SC.src = sv.src; SC.mode = sv.mode || SC.mode; SC.games = sv.games;
+  const un = sv.src === "pgn" ? "" : sv.user;   // nome do PGN não é usuário de site
+  q("#scUser").value = un; syncForm(); q("#scUser").value = un;
+  parseAll().then(ok => {
+    if (!ok) return;
     const d = ST.get("deep:" + key(), null); if (d) SC.D = d;
     SC.ai = ST.get("ai:" + key(), null);
     render();
-    q("#scMsg").textContent = "Análise salva de " + new Date(sv.at).toLocaleDateString("pt-BR") + ". Clique em Analisar para atualizar.";
+    q("#scMsg").textContent = "Análise salva de " + new Date(sv.at).toLocaleDateString("pt-BR") + (sv.src === "pgn" ? ", de arquivo PGN." : ". Clique em Analisar para atualizar.");
   });
 }
-const key = () => SC.site + ":" + SC.user.toLowerCase() + ":" + SC.games.length + ":" + (SC.games[0] && SC.games[0].id);
+const key = () => (SC.src || SC.site) + ":" + SC.user.toLowerCase() + ":" + SC.games.length + ":" + (SC.games[0] && SC.games[0].id);
 
 /* ---------------- estatísticas sem engine ---------------- */
 function family(name) {
@@ -294,11 +313,11 @@ function baseTime(tc) { if (!tc || tc.indexOf("/") >= 0) return null; return +tc
 function basics() {
   const B = { all: blank(), col: { w: blank(), b: blank() }, speed: {}, fam: { w: {}, b: {} }, tree: { w: node(null, 0, START), b: node(null, 0, START) },
     vsHi: blank(), vsLo: blank(), lost: {}, won: {}, end: blank(), noEnd: blank(), short: 0, plies: 0,
-    time: { lossT: 0, winT: 0, low: 0, withClk: 0 }, elo: null, eloFirst: null, oppElo: [] };
+    time: { known: 0, lossT: 0, winT: 0, low: 0, withClk: 0 }, elo: null, eloFirst: null, oppElo: [] };
   SC.games.forEach((m, i) => {
     const g = SC.parsed[i]; if (!g || m.out === "?") return;
     add(B.all, m.out); add(B.col[m.color], m.out);
-    add(B.speed[m.speed || "?"] = B.speed[m.speed || "?"] || blank(), m.out);
+    const sp = m.speed || "não informado"; add(B.speed[sp] = B.speed[sp] || blank(), m.out);
     const f = family(m.opening); add(B.fam[m.color][f] = B.fam[m.color][f] || Object.assign(blank(), { name: f, full: {} }), m.out);
     B.fam[m.color][f].full[m.opening] = (B.fam[m.color][f].full[m.opening] || 0) + 1;
     const my = +(m.color === "w" ? m.wElo : m.bElo) || 0, op = +(m.color === "w" ? m.bElo : m.wElo) || 0;
@@ -306,6 +325,7 @@ function basics() {
     if (my) B.eloFirst = my;
     if (op) { B.oppElo.push(op); if (my) add(op > my + 50 ? B.vsHi : op < my - 50 ? B.vsLo : (B.vsEq = B.vsEq || blank()), m.out); }
     const t = (m.term || "").replace(/^por /, "") || "outro";
+    if (m.term) B.time.known++;
     if (m.out === "d") B.lost[t] = (B.lost[t] || 0) + 1;
     if (m.out === "v") B.won[t] = (B.won[t] || 0) + 1;
     if (m.out === "d" && /tempo/.test(t)) B.time.lossT++;
@@ -558,7 +578,8 @@ function areas() {
   /* tempo */
   const T = B.time, lossN = B.all.l || 1;
   A.tempo = { ev: [] };
-  A.tempo.ev.push("Perdeu " + plural(T.lossT, "partida", "partidas") + " por tempo (" + pct(T.lossT / lossN) + " das derrotas) e ganhou " + T.winT + " por tempo.");
+  if (!T.known && !T.withClk) { A.tempo.tag = "na"; A.tempo.ev.push("As partidas não trazem o relógio nem como terminaram."); return A; }
+  if (T.known) A.tempo.ev.push("Perdeu " + plural(T.lossT, "partida", "partidas") + " por tempo (" + pct(T.lossT / lossN) + " das derrotas) e ganhou " + T.winT + " por tempo.");
   if (T.withClk) A.tempo.ev.push("Ficou com o relógio quase zerado em " + pct(T.low / T.withClk) + " das partidas.");
   if (A.tempoEng) A.tempo.ev.push("Com pouco tempo erra " + pct(A.tempoEng.tp) + " dos lances, contra " + pct(A.tempoEng.nt) + " com tempo normal.");
   A.tempo.tag = (T.lossT / lossN >= .25 || (T.withClk >= 5 && T.low / T.withClk >= .4) || (A.tempoEng && A.tempoEng.tp > 2 * A.tempoEng.nt + .03)) ? "fraco"
@@ -672,7 +693,7 @@ function render(keepTab) {
   if (!keepTab) curTab = "resumo";
   const B = SC.B, me = isMe();
   const nav = "<div class='sc-nav' role='tablist'>" + TABS.map(([id, t]) => "<button type='button' role='tab' data-tab='" + id + "' aria-selected='" + (id === curTab) + "'>" + (t || (me ? "Como melhorar" : "Como enfrentar")) + "</button>").join("") + "</div>";
-  let h = "<h2 style='margin:16px 0 0;font-size:20px'>" + E(SC.user) + " <span class='muted'>(" + (SC.site === "chesscom" ? "Chess.com" : "Lichess") + ", " + plural(SC.games.length, "partida", "partidas") + ")</span></h2>" + nav;
+  let h = "<h2 style='margin:16px 0 0;font-size:20px'>" + E(SC.user) + " <span class='muted'>(" + siteName() + ", " + plural(SC.games.length, "partida", "partidas") + ")</span></h2>" + nav;
   h += "<div id='scBody'>" + body() + "</div>";
   q("#scOut").innerHTML = h;
 }
@@ -696,7 +717,7 @@ function secSummary() {
   h += card("Duração média", Math.round(B.plies / Math.max(1, B.all.n) / 2) + " lances", "");
   h += "</div>";
   const L = Object.entries(B.lost).sort((a, b) => b[1] - a[1]), Wn = Object.entries(B.won).sort((a, b) => b[1] - a[1]);
-  h += "<h3>Como as partidas terminam</h3><p>" + (me ? "Suas derrotas: " : "Derrotas dele: ") + (L.map(([k, v]) => v + " " + k).join(", ") || "nenhuma") + ".<br>" +
+  if (B.time.known) h += "<h3>Como as partidas terminam</h3><p>" + (me ? "Suas derrotas: " : "Derrotas dele: ") + (L.map(([k, v]) => v + " " + k).join(", ") || "nenhuma") + ".<br>" +
     (me ? "Suas vitórias: " : "Vitórias dele: ") + (Wn.map(([k, v]) => v + " " + k).join(", ") || "nenhuma") + ".</p>";
   const A = areas();
   const fortes = Object.entries(A).filter(([k, v]) => v && v.tag === "forte").map(([k]) => AREA_NAME[k]).filter(Boolean);
@@ -836,11 +857,11 @@ function mdHTML(t) {
 function factsAI() {
   const B = SC.B, D = SC.D, A = areas(), me = isMe();
   const L = [];
-  L.push("Jogador analisado: " + SC.user + " (" + (SC.site === "chesscom" ? "Chess.com" : "Lichess") + "). " + (me ? "O relatório é para o PRÓPRIO jogador melhorar." : "O relatório é para um ADVERSÁRIO que vai enfrentá-lo e quer se preparar."));
+  L.push("Jogador analisado: " + SC.user + " (" + siteName() + "). " + (me ? "O relatório é para o PRÓPRIO jogador melhorar." : "O relatório é para um ADVERSÁRIO que vai enfrentá-lo e quer se preparar."));
   L.push("Partidas: " + B.all.n + " (" + B.all.w + "V " + B.all.d + "E " + B.all.l + "D), aproveitamento " + pct(sc(B.all)) + "; brancas " + pct(sc(B.col.w)) + " em " + B.col.w.n + ", pretas " + pct(sc(B.col.b)) + " em " + B.col.b.n + ".");
   if (B.elo) L.push("Rating atual: " + B.elo + ".");
   L.push("Ritmos: " + Object.entries(B.speed).map(([k, v]) => k + " " + v.n).join(", ") + ".");
-  L.push("Derrotas por: " + (Object.entries(B.lost).map(([k, v]) => k + " " + v).join(", ") || "-") + ". Vitórias por: " + (Object.entries(B.won).map(([k, v]) => k + " " + v).join(", ") || "-") + ".");
+  if (B.time.known) L.push("Derrotas por: " + (Object.entries(B.lost).map(([k, v]) => k + " " + v).join(", ") || "-") + ". Vitórias por: " + (Object.entries(B.won).map(([k, v]) => k + " " + v).join(", ") || "-") + ".");
   ["w", "b"].forEach(c => {
     const side = c === "w" ? "BRANCAS" : "PRETAS", root = B.tree[c];
     L.push("\n" + side + " (" + root.n + " partidas):");
@@ -888,7 +909,7 @@ function showPv(el) {
 q("#scBack").addEventListener("click", closeScout);
 document.addEventListener("keydown", e => {
   if (view.hidden) return;
-  if (e.key === "Escape") { if (!pv.hidden) pv.hidden = true; else if (!(q("#aiDlg") && q("#aiDlg").open)) closeScout(); }
+  if (e.key === "Escape") { if (!pv.hidden) pv.hidden = true; else if (!q("dialog[open]")) closeScout(); }
   e.stopPropagation();
 }, true);
 view.addEventListener("change", e => {
@@ -906,7 +927,7 @@ view.addEventListener("click", e => {
   const op = e.target.closest("[data-open]");
   if (op) {
     const m = SC.games[+op.dataset.open]; if (!m || typeof openGame !== "function") return;
-    closeScout(); openGame(m);
+    closeScout(); openGame(Object.assign({}, m, { rival: !isMe() }));
     if (op.dataset.ply) setTimeout(() => { try { show(+op.dataset.ply); } catch (x) {} }, 50);
     return;
   }
