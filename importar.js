@@ -264,9 +264,10 @@ function skipped() {
 }
 function draw() {
   const sk = skipped(), me = from === "scout" && q("input[name=scMode]:checked") && q("input[name=scMode]:checked").value === "me";
+  const find = I.players.some(p => p.fide) ? "Buscar por nome ou ID FIDE" : "Buscar por nome";   // o Chess-Results não põe o ID no arquivo
   dlg.innerHTML = "<h2 id='impTitle'>Qual jogador você quer analisar?</h2><p class='muted'>" + nGames(I.games.length) + " no total. " +
     (I.sel ? "Já marquei quem aparece em mais partidas; troque se for outro." : "Escolha um jogador da lista.") + (sk ? " " + sk : "") + "</p>" +
-    "<label class='sr' for='impQ'>Buscar por nome ou ID FIDE</label><input type='text' id='impQ' placeholder='Buscar por nome ou ID FIDE' autocomplete='off' autocapitalize='off' spellcheck='false'>" +
+    "<label class='sr' for='impQ'>" + find + "</label><input type='text' id='impQ' placeholder='" + find + "' autocomplete='off' autocapitalize='off' spellcheck='false'>" +
     "<div id='impList' role='radiogroup' aria-labelledby='impTitle'></div><div id='impSame' hidden></div>" +
     "<div id='impMsg' class='muted' role='status' aria-live='polite' style='margin-top:8px'></div><div class='acts'><button class='btn ghost' id='impNo' type='button'>Cancelar</button>" +
     (from === "scout" ? "<button class='btn' data-go='" + (me ? "scout-me" : "scout-opp") + "' type='button'>" + (me ? "Analisar meu jogo" : "Estudar adversário") + "</button>"
