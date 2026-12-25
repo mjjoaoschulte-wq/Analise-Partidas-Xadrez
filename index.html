@@ -15,6 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Xadrez">
 <script src="pwa.js" defer></script>
 <script src="adversario.js" defer></script>
+<script src="importar.js" defer></script>
 <style>
 :root{
   --bg:#302e2b; --panel:#262522; --panel2:#1f1e1b; --line:#3d3a36; --ink:#f2f1ef; --muted:#b8b5b0;
@@ -386,7 +387,7 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
       <button role="tab" id="tab-rep" aria-controls="pn-rep" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zm2 6v2h10V9zm0 4v2h10v-2zm0 4v2h7v-2z"/></svg>Análise</button>
     </div>
     <div class="tabpanel" role="tabpanel" id="pn-games" aria-labelledby="tab-games">
-      <div id="gameList"><div class="empty">Escolha <b>Chess.com</b> ou <b>Lichess</b>, digite o nome de usuário e clique em <b>Baixar partidas</b>.</div></div>
+      <div id="gameList"><div class="empty">Escolha <b>Chess.com</b> ou <b>Lichess</b>, digite o nome de usuário e clique em <b>Baixar partidas</b>.<br><br>Tem um arquivo de torneio (Chess-Results, por exemplo)? Toque em <b>PGN</b> para importar.</div></div>
     </div>
     <div class="tabpanel" role="tabpanel" id="pn-moves" aria-labelledby="tab-moves" hidden>
       <div id="moves" class="empty">Nenhuma partida aberta.</div>
@@ -4981,7 +4982,7 @@ function playerBars(fen){
     ["p","n","b","r","q"].forEach(t => { const n = INIT[t] - (cnt[opp][t]||0); for(let i = 0; i < n; i++) caps += "<img src='"+PIECES[opp+t.toUpperCase()]+"' alt=''>"; });
     const adv = c === "w" ? diff : -diff;
     const name = c === "w" ? m.white : m.black, elo = c === "w" ? m.wElo : m.bElo;
-    const you = c === m.color ? " <span class='muted'>(você)</span>" : "";
+    const you = c === m.color && !m.rival ? " <span class='muted'>(você)</span>" : "";
     return "<div class='av'><img src='"+PIECES[c+"K"]+"' alt=''></div><div><div class='nm'>"+esc(name)+"<span class='el'>"+(elo?"("+esc(elo)+")":"")+"</span>"+you+"</div>"+
       "<div class='cap' aria-label='Material capturado'>"+caps+(adv > 0 ? "<span class='adv'>+"+adv+"</span>" : "")+"</div></div>"+
       "<div class='clk"+(turn === c && ply < g.plies.length ? " on" : "")+"' aria-label='Relógio'>"+clockOf(c)+"</div>";
@@ -5145,7 +5146,7 @@ function renderStats(){
   const g = S.g.meta, a = S.an;
   $("#anOut").hidden = false;
   $("#anBtn").textContent = "Analisar de novo";
-  const box = c => "<div class='box "+c+(g.color === c ? " me" : "")+"'><span class='muted'>"+esc(c === "w" ? g.white : g.black)+(g.color === c ? " (você)" : "")+"</span>"+
+  const box = c => "<div class='box "+c+(g.color === c ? " me" : "")+"'><span class='muted'>"+esc(c === "w" ? g.white : g.black)+(g.color === c && !g.rival ? " (você)" : "")+"</span>"+
     "<span class='pct'>"+a.acc[c].toFixed(1).replace(".", ",")+"</span><span class='muted'>precisão</span></div>";
   $("#acc").innerHTML = box("w") + box("b");
   const cnt = { w: {}, b: {} };
@@ -5724,7 +5725,7 @@ $("#qty").addEventListener("change", () => LS.set("qty", +$("#qty").value));
 /* guarda a lista baixada para abrir já com ela da próxima vez */
 function saveGames(){
   if(!S.games.length || document.querySelector("#gameList .err")) return;
-  const data = { user: S.userName, site: S.site, at: Date.now(), games: S.games };
+  const data = { user: S.userName, site: S.site, src: S.src, at: Date.now(), games: S.games };
   try{ localStorage.setItem("xs-games", JSON.stringify(data)); }
   catch(e){ // sem espaço: libera análises antigas e tenta de novo
     Object.keys(localStorage).filter(x => /^xs-(an|txt|cm|cmall|ask):/.test(x)).forEach(x => localStorage.removeItem(x));
@@ -5734,14 +5735,14 @@ function saveGames(){
 function restoreGames(){
   const sv = LS.get("games", null);
   if(!sv || !sv.games || !sv.games.length) return;
-  S.userName = sv.user; S.games = sv.games;
+  S.userName = sv.user; S.games = sv.games; S.src = sv.src;
   renderList();
   const d = new Date(sv.at);
-  $("#dlMsg").textContent = "Partidas salvas em "+d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })+". Baixe de novo para atualizar.";
+  $("#dlMsg").textContent = "Partidas salvas em "+d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })+(sv.src === "pgn" ? ", de arquivo PGN." : ". Baixe de novo para atualizar.");
   const last = S.games.find(x => x.id === LS.get("last", null));
   if(last) openGame(last, true); else setTab("games");
 }
-function doDownload(){ download().then(() => { saveGames(); if(S.games.length > 1) setTab("games"); }); }
+function doDownload(){ S.src = null; download().then(() => { saveGames(); if(S.games.length > 1) setTab("games"); }); }
 $("#dlBtn").addEventListener("click", doDownload);
 $("#user").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); doDownload(); } });
 $("#gameList").addEventListener("click", e => { const el = e.target.closest(".gm"); if(el) openGame(S.games[+el.dataset.i]); });
@@ -5893,6 +5894,7 @@ function nextKey(){
 const TRAIN = { list: LS.get("train", []) || [], q: [], cur: null, sel: null, first: true, hits: 0, total: 0, busy: false, flip: false };
 function saveTrain(){
   const g = S.g, a = S.an, ev = S.ev; if(!g || !a || !ev) return;
+  if(g.meta.rival) return syncTrainBtn();   // partida de adversário: os erros não são meus
   const me = g.meta.color, opp = me === "w" ? g.meta.black : g.meta.white;
   let changed = false;
   a.moves.forEach(m => {
