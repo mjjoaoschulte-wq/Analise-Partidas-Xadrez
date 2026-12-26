@@ -123,6 +123,9 @@ b.down{color:#fa7a6a} b.up{color:#a6d27a}
 /* ---------- escolha da IA ---------- */
 .aipick{border:0;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .aipick legend{font-size:13px;font-weight:700;margin-bottom:4px;padding:0}
+.keyrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.keyrow[hidden]{display:none}
+.keyrow .chip{min-height:40px;padding:6px 16px}
 .aicard{margin:0!important;display:block!important;cursor:pointer}
 .aicard input{position:absolute;opacity:0;width:1px;height:1px}
 .aicard span{display:flex;flex-direction:column;gap:2px;height:100%;border:2px solid #57534d;border-radius:10px;padding:8px;font-weight:700;font-size:14px}
@@ -450,12 +453,14 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
   </fieldset>
   <div id="aiDsBox">
   <label for="aiKeyDs">Chave do Vercel, que dá acesso ao DeepSeek <span class="muted" id="aiDsOpt">(reserva, opcional)</span></label>
-  <input id="aiKeyDs" type="password" placeholder="Cole aqui a chave do Vercel (vck_…)" autocomplete="off" aria-describedby="hDs">
+  <input id="aiKeyDs" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Cole aqui a chave do Vercel (vck_…)" autocomplete="off" aria-describedby="hDs">
+  <div class="keyrow"><button class="chip" type="button" data-see="aiKeyDs" aria-pressed="false" aria-label="Mostrar a chave do Vercel">Mostrar</button><button class="chip" type="button" data-clr="aiKeyDs" aria-label="Apagar a chave do Vercel">Apagar</button><span class="muted" role="status"></span></div>
   <div id="hDs" class="muted">Grátis até US$ 5 de uso por mês: crie uma conta em <a href="https://vercel.com/signup" target="_blank" rel="noopener">vercel.com</a> e depois a chave em <a href="https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&amp;title=AI+Gateway+API+Keys" target="_blank" rel="noopener">AI Gateway › API Keys</a> (“Create key”). Não compre créditos lá: a compra encerra o crédito grátis mensal.</div>
   </div>
   <div id="aiGroqBox">
   <label for="aiKeyGroq">Chave do Groq <span class="muted" id="aiGroqOpt">(reserva, opcional)</span></label>
-  <input id="aiKeyGroq" type="password" placeholder="Cole aqui a chave do Groq" autocomplete="off" aria-describedby="hGroq">
+  <input id="aiKeyGroq" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Cole aqui a chave do Groq" autocomplete="off" aria-describedby="hGroq">
+  <div class="keyrow"><button class="chip" type="button" data-see="aiKeyGroq" aria-pressed="false" aria-label="Mostrar a chave do Groq">Mostrar</button><button class="chip" type="button" data-clr="aiKeyGroq" aria-label="Apagar a chave do Groq">Apagar</button><span class="muted" role="status"></span></div>
   <div id="hGroq" class="muted">Grátis em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</div>
   </div>
   <div id="aiFbRow"><label class="chk"><input type="checkbox" id="aiFb"> Se a IA escolhida estiver ocupada, usar a outra (precisa da chave dela)</label></div>
@@ -5339,16 +5344,34 @@ function aiForm(keepModel){
   }
   $("#aiTestMsg").textContent = "";
 }
+/* ver, apagar e trocar a chave guardada */
+function keyRows(reset){
+  document.querySelectorAll("#aiDlg .keyrow").forEach(w => {
+    const see = w.querySelector("[data-see]"), inp = $("#"+see.dataset.see);
+    if(reset){ inp.type = "password"; w.querySelector("[role=status]").textContent = ""; }
+    if(inp.value) w.querySelector("[role=status]").textContent = "";
+    w.hidden = !inp.value && !w.querySelector("[role=status]").textContent;
+    see.hidden = w.querySelector("[data-clr]").hidden = !inp.value;
+    const on = inp.type === "text"; see.textContent = on ? "Esconder" : "Mostrar"; see.setAttribute("aria-pressed", on);
+  });
+}
+$("#aiDlg").addEventListener("click", e => {
+  const b = e.target.closest("[data-see],[data-clr]"); if(!b) return;
+  const inp = $("#"+(b.dataset.see || b.dataset.clr));
+  if(b.dataset.see) inp.type = inp.type === "text" ? "password" : "text";
+  else { inp.value = ""; inp.type = "text"; b.parentNode.querySelector("[role=status]").textContent = "Chave apagada. Cole a nova, se quiser, e toque em Salvar."; aiForm(); inp.focus(); }
+  keyRows();
+});
 function openAI(){
   const c = AI.cfg();
   document.querySelectorAll("input[name=aiProvR]").forEach(r => r.checked = r.value === c.prov);
   $("#aiKeyDs").value = c.keys.deepseek; $("#aiKeyGroq").value = c.keys.groq; $("#aiFb").checked = c.fb;
-  aiForm(c.model);
+  aiForm(c.model); keyRows(true);
   $("#aiDlg").showModal();
 }
 document.querySelectorAll("input[name=aiProvR]").forEach(r => r.addEventListener("change", () => aiForm("")));
 $("#aiFb").addEventListener("change", () => aiForm());
-$("#aiKeyDs").addEventListener("input", () => aiForm()); $("#aiKeyGroq").addEventListener("input", () => aiForm());
+["#aiKeyDs", "#aiKeyGroq"].forEach(k => $(k).addEventListener("input", () => { aiForm(); keyRows(); }));
 $("#aiTest").addEventListener("click", async () => {
   const prov = aiProvSel(), key = (prov === "groq" ? $("#aiKeyGroq") : $("#aiKeyDs")).value.trim(), out = $("#aiTestMsg");
   if(!key){ out.innerHTML = "<span class='err'>Cole a chave primeiro.</span>"; return; }
