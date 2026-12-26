@@ -447,15 +447,15 @@ footer{max-width:1280px;margin:10px auto 24px;padding:0 16px;color:#8d8a85;font-
   <p class="muted">A IA reescreve, em linguagem humana, o que a Stockfish calculou. Sem chave, o app usa um texto automático montado por regras. A chave fica salva apenas neste navegador.</p>
   <fieldset class="aipick">
     <legend>Qual IA usar</legend>
-    <label class="aicard"><input type="radio" name="aiProvR" value="deepseek"><span>DeepSeek<small id="stDs"></small></span></label>
+    <label class="aicard"><input type="radio" name="aiProvR" value="gemini"><span>Google Gemini<small id="stGem"></small></span></label>
     <label class="aicard"><input type="radio" name="aiProvR" value="groq"><span>Groq<small id="stGroq"></small></span></label>
     <label class="aicard"><input type="radio" name="aiProvR" value="none"><span>Sem IA<small>só o texto automático</small></span></label>
   </fieldset>
-  <div id="aiDsBox">
-  <label for="aiKeyDs">Chave do Vercel, que dá acesso ao DeepSeek <span class="muted" id="aiDsOpt">(reserva, opcional)</span></label>
-  <input id="aiKeyDs" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Cole aqui a chave do Vercel (vck_…)" autocomplete="off" aria-describedby="hDs">
-  <div class="keyrow"><button class="chip" type="button" data-see="aiKeyDs" aria-pressed="false" aria-label="Mostrar a chave do Vercel">Mostrar</button><button class="chip" type="button" data-clr="aiKeyDs" aria-label="Apagar a chave do Vercel">Apagar</button><span class="muted" role="status"></span></div>
-  <div id="hDs" class="muted">Grátis até US$ 5 de uso por mês: crie uma conta em <a href="https://vercel.com/signup" target="_blank" rel="noopener">vercel.com</a> e depois a chave em <a href="https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&amp;title=AI+Gateway+API+Keys" target="_blank" rel="noopener">AI Gateway › API Keys</a> (“Create key”). Não compre créditos lá: a compra encerra o crédito grátis mensal.</div>
+  <div id="aiGemBox">
+  <label for="aiKeyGem">Chave do Google Gemini <span class="muted" id="aiGemOpt">(reserva, opcional)</span></label>
+  <input id="aiKeyGem" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Cole aqui a chave do Gemini" autocomplete="off" aria-describedby="hGem">
+  <div class="keyrow"><button class="chip" type="button" data-see="aiKeyGem" aria-pressed="false" aria-label="Mostrar a chave do Gemini">Mostrar</button><button class="chip" type="button" data-clr="aiKeyGem" aria-label="Apagar a chave do Gemini">Apagar</button><span class="muted" role="status"></span></div>
+  <div id="hGem" class="muted">Grátis em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (entre com sua conta Google e clique em “Create API key”).</div>
   </div>
   <div id="aiGroqBox">
   <label for="aiKeyGroq">Chave do Groq <span class="muted" id="aiGroqOpt">(reserva, opcional)</span></label>
@@ -4572,7 +4572,7 @@ async function genAI(tw){
       ? "A IA está ocupada agora ("+esc(e.message)+"). "+kept+"; tente de novo em alguns minutos."
       : "A IA não respondeu ("+esc(e.message)+"). "+kept+".")+"</span> "+
       "<button type='button' class='btn ghost' id='aiRetry' style='padding:4px 12px;margin-left:6px'>Tentar de novo</button>"+
-      (!AI.cfg().keys.groq || !AI.cfg().keys.deepseek ? "<br><span class='muted'>Dica: cadastre também a chave do outro serviço em Configurar IA; o app troca sozinho quando um estiver ocupado.</span>" : "");
+      (!AI.cfg().keys.groq || !AI.cfg().keys.gemini ? "<br><span class='muted'>Dica: cadastre também a chave do outro serviço em Configurar IA; o app troca sozinho quando um estiver ocupado.</span>" : "");
   }finally{ S.aiBusy = false; $("#aiGen").disabled = false; $("#txtTools").classList.remove("busy"); }
 }
 
@@ -5243,55 +5243,50 @@ function exportPDF(){
 /* ============================================================
    IA gratuita com tolerância a falhas:
    tenta de novo quando o serviço está ocupado, troca de modelo e,
-   se houver as duas chaves, troca de serviço (DeepSeek <-> Groq)
+   se houver as duas chaves, troca de serviço (Gemini <-> Groq)
    ============================================================ */
 const AI = {
   models: {
-    // DeepSeek pelo Vercel AI Gateway: os incluídos no crédito grátis de US$ 5/mês (dez/2026); a API oficial é paga
-    deepseek: ["deepseek/deepseek-v4.1-flash-1214", "deepseek/deepseek-v4.1-flash"],
     // palpites de modelos gratuitos (dez/2026); um modelo inexistente é só pulado
+    gemini: ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
     groq: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
   },
-  url: { deepseek: "https://ai-gateway.vercel.sh/v1/chat/completions", groq: "https://api.groq.com/openai/v1/chat/completions" },
-  // gemini saiu do app (dez/2026); o nome fica só para identificar textos antigos já salvos
-  name: { deepseek: "DeepSeek", groq: "Groq", gemini: "Gemini" },
+  // o DeepSeek (via Vercel) passou pelo app em 26/12/2026 e saiu porque o Vercel pede cartão; o nome identifica textos salvos
+  name: { gemini: "Gemini", groq: "Groq", deepseek: "DeepSeek" },
   cfg(){
     const c = LS.get("ai", {}) || {}, keys = c.keys || {};
-    const k = { deepseek: keys.deepseek || "", groq: keys.groq || (c.prov === "groq" && c.key) || "" };
-    // quem usava o Gemini passa para o Groq, se já tinha a chave dele; senão, para o DeepSeek
-    const known = c.prov === "none" || !!this.models[c.prov], prov = known ? c.prov : !k.deepseek && k.groq ? "groq" : "deepseek";
-    return { prov, model: (known && c.model) || "", fb: c.fb !== false, keys: k };
+    const known = c.prov === "none" || !!this.models[c.prov];
+    return { prov: known ? c.prov : "gemini", model: (known && c.model) || "", fb: c.fb !== false,
+      keys: { gemini: keys.gemini || (c.prov !== "groq" && c.key) || "", groq: keys.groq || (c.prov === "groq" && c.key) || "" } };
   },
-  ready(){ const c = this.cfg(); return c.prov !== "none" && !!(c.keys[c.prov] || (c.fb && (c.keys.deepseek || c.keys.groq))); },
-  /* o Vercel recusa chave errada ou conta sem cadastro completo numa resposta que o navegador não deixa ler
-     (sem CORS), e parece falha de rede; /credits deixa ler e separa os casos */
-  async vercelWhy(key){
-    const err = (msg, status) => Object.assign(new Error(msg), { status });
-    if(/\s|[^\x21-\x7e]/.test(key)) return err("isso não parece uma chave do Vercel; copie o código criado em AI Gateway › API Keys, que começa com vck_", 401);
-    let r; try{ r = await fetch("https://ai-gateway.vercel.sh/v1/credits", { headers: { "Authorization": "Bearer "+key } }); }catch(e){ return err("sem resposta do Vercel; confira a internet", 0); }
-    if(r.status === 401) return err("o Vercel não aceitou a chave; crie outra em AI Gateway › API Keys e cole de novo", 401);
-    if(!r.ok) return err("o Vercel não respondeu direito (HTTP "+r.status+")", r.status);
-    return err("a chave está certa, mas o Vercel recusou o pedido. O mais provável é que ele queira um meio de pagamento cadastrado para liberar o crédito grátis", 403);
-  },
-  async call(prov, key, model, sys, user, quick){
-    const body = { model, messages: [{ role: "system", content: sys }, { role: "user", content: user }] };
-    // o DeepSeek pensa antes de responder; esforço baixo basta, porque os cálculos já vêm da Stockfish
-    if(prov === "deepseek") Object.assign(body, { reasoning: quick ? { enabled: false } : { effort: "low" } });
-    else body.temperature = 0.7;
-    const r = await fetch(this.url[prov], {
-      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer "+key }, body: JSON.stringify(body)
-    }).catch(async e => { throw prov === "deepseek" ? await this.vercelWhy(key) : new Error("sem resposta; confira a internet"); });
+  ready(){ const c = this.cfg(); return c.prov !== "none" && !!(c.keys[c.prov] || (c.fb && (c.keys.gemini || c.keys.groq))); },
+  async call(prov, key, model, sys, user){
+    const g = prov === "gemini";
+    const url = g ? "https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent" : "https://api.groq.com/openai/v1/chat/completions";
+    if(/\s|[^\x21-\x7e]/.test(key)) throw Object.assign(new Error("isso não parece uma chave; copie só o código, sem espaços"), { status: 401 });
+    const r = await fetch(url, {
+      method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, g ? { "x-goog-api-key": key } : { "Authorization": "Bearer "+key }),
+      body: JSON.stringify(g ? { systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { temperature: 0.7 } }
+        : { model, temperature: 0.7, messages: [{ role: "system", content: sys }, { role: "user", content: user }] })
+    }).catch(() => { throw new Error("sem resposta; confira a internet"); });
     const j = await r.json().catch(() => ({}));
-    if(r.ok){ const ch = (j.choices || [])[0]; return (ch && ch.message && ch.message.content) || ""; }
-    // o Groq diz no texto quanto falta para a cota liberar: "try again in 12.3s" ou "7m12s"
-    const t = /try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?/i.exec((j.error && j.error.message) || "");
+    if(r.ok){
+      if(g){ const parts = (((j.candidates || [])[0] || {}).content || {}).parts || []; return parts.filter(p => !p.thought).map(p => p.text || "").join(""); }
+      const ch = (j.choices || [])[0]; return (ch && ch.message && ch.message.content) || "";
+    }
+    // quanto falta para a cota liberar: "try again in 12.3s" ou "7m12s" (Groq), "retry in 12.3s" (Gemini)
+    const msg = (j.error && j.error.message) || "";
+    const t = /(?:try again|retry) in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?/i.exec(msg);
     const wait = t ? Math.ceil((+t[1] || 0)*3600 + (+t[2] || 0)*60 + (+t[3] || 0)/(t[4] === "ms" ? 1000 : 1)) : +r.headers.get("retry-after") || 0;
-    const e = new Error(r.status === 402 ? "o crédito do mês para o "+this.name[prov]+" acabou" : r.status === 429 ? "limite de uso atingido"+(wait ? "; libera em "+(wait < 90 ? wait+" segundos" : Math.ceil(wait/60)+" minutos") : "; tente mais tarde")
-      : r.status === 413 ? "esta partida é longa demais para o plano grátis" : /customer_verification/i.test(JSON.stringify(j.error || "")) ? "o Vercel pede um meio de pagamento cadastrado para liberar o crédito grátis" : (j.error && j.error.message) || ("HTTP "+r.status)); e.status = r.status; e.wait = wait; throw e;
+    const badKey = r.status === 401 || /API[ _]key/i.test(msg);
+    const e = new Error(badKey ? "a chave não foi aceita; crie outra e cole de novo"
+      : r.status === 429 ? "limite de uso atingido"+(wait ? "; libera em "+(wait < 90 ? wait+" segundos" : Math.ceil(wait/60)+" minutos") : "; tente mais tarde")
+      : r.status === 413 ? "esta partida é longa demais para o plano grátis" : msg || ("HTTP "+r.status));
+    e.status = badKey ? 401 : r.status; e.wait = wait; throw e;
   },
-  /* status: 429/500/502/503/504 = ocupado (tenta de novo); 404/400 de modelo = pula; 401/403 = chave ruim e 402 = sem crédito (troca de serviço) */
+  /* status: 429/500/502/503/504 = ocupado (tenta de novo); 404/400 de modelo = pula; 401/403 = chave ruim (troca de serviço) */
   async ask(sys, user, onStatus){
-    const c = this.cfg(), order = c.prov === "groq" ? ["groq", "deepseek"] : ["deepseek", "groq"];
+    const c = this.cfg(), order = c.prov === "groq" ? ["groq", "gemini"] : ["gemini", "groq"];
     if(!c.fb) order.length = 1;           // usuário escolheu usar só a IA principal
     const errors = [], why = {}; let allBusy = true;   // why = último motivo de cada serviço
     for(const prov of order){
@@ -5309,7 +5304,7 @@ const AI = {
             const st = e.status || 0, busy = !st || st === 429 || st >= 500;
             errors.push(this.name[prov]+"/"+model+": "+e.message);
             why[prov] = e.message; if(!(st === 429 || st >= 500)) allBusy = false;
-            if(st === 401 || st === 402 || st === 403 || /API key/i.test(e.message)){ badKey = true; break; }
+            if(st === 401 || st === 403){ badKey = true; break; }
             if(!busy) break;                    // modelo não existe/aceito: próximo modelo
             if(attempt === 0 && !(e.wait > 65)){   // cota por minuto: vale esperar; por dia: não
               const w = Math.max(4, e.wait ? e.wait+1 : 0);
@@ -5325,16 +5320,16 @@ const AI = {
     e.all = errors; e.busy = errors.length > 0 && allBusy; throw e;
   }
 };
-function aiProvSel(){ const r = document.querySelector("input[name=aiProvR]:checked"); return r ? r.value : "deepseek"; }
+function aiProvSel(){ const r = document.querySelector("input[name=aiProvR]:checked"); return r ? r.value : "gemini"; }
 function aiForm(keepModel){
   const prov = aiProvSel(), fb = $("#aiFb").checked, none = prov === "none";
-  $("#aiDsBox").hidden = none || !(prov === "deepseek" || fb);
+  $("#aiGemBox").hidden = none || !(prov === "gemini" || fb);
   $("#aiGroqBox").hidden = none || !(prov === "groq" || fb);
   // a chave da IA escolhida aparece primeiro; a outra é a reserva
-  if(prov === "groq") $("#aiDsBox").before($("#aiGroqBox")); else $("#aiGroqBox").before($("#aiDsBox"));
-  $("#aiDsOpt").hidden = prov === "deepseek"; $("#aiGroqOpt").hidden = prov === "groq";
+  if(prov === "groq") $("#aiGemBox").before($("#aiGroqBox")); else $("#aiGroqBox").before($("#aiGemBox"));
+  $("#aiGemOpt").hidden = prov === "gemini"; $("#aiGroqOpt").hidden = prov === "groq";
   $("#aiFbRow").hidden = $("#aiModelRow").hidden = $("#aiTest").hidden = none;
-  $("#stDs").textContent = $("#aiKeyDs").value.trim() ? "chave salva ✓" : "precisa de chave";
+  $("#stGem").textContent = $("#aiKeyGem").value.trim() ? "chave salva ✓" : "precisa de chave";
   $("#stGroq").textContent = $("#aiKeyGroq").value.trim() ? "chave salva ✓" : "precisa de chave";
   if(!none){
     const cur = keepModel != null ? keepModel : $("#aiModel").value, list = AI.models[prov].slice();
@@ -5365,20 +5360,20 @@ $("#aiDlg").addEventListener("click", e => {
 function openAI(){
   const c = AI.cfg();
   document.querySelectorAll("input[name=aiProvR]").forEach(r => r.checked = r.value === c.prov);
-  $("#aiKeyDs").value = c.keys.deepseek; $("#aiKeyGroq").value = c.keys.groq; $("#aiFb").checked = c.fb;
+  $("#aiKeyGem").value = c.keys.gemini; $("#aiKeyGroq").value = c.keys.groq; $("#aiFb").checked = c.fb;
   aiForm(c.model); keyRows(true);
   $("#aiDlg").showModal();
 }
 document.querySelectorAll("input[name=aiProvR]").forEach(r => r.addEventListener("change", () => aiForm("")));
 $("#aiFb").addEventListener("change", () => aiForm());
-["#aiKeyDs", "#aiKeyGroq"].forEach(k => $(k).addEventListener("input", () => { aiForm(); keyRows(); }));
+["#aiKeyGem", "#aiKeyGroq"].forEach(k => $(k).addEventListener("input", () => { aiForm(); keyRows(); }));
 $("#aiTest").addEventListener("click", async () => {
-  const prov = aiProvSel(), key = (prov === "groq" ? $("#aiKeyGroq") : $("#aiKeyDs")).value.trim(), out = $("#aiTestMsg");
+  const prov = aiProvSel(), key = (prov === "groq" ? $("#aiKeyGroq") : $("#aiKeyGem")).value.trim(), out = $("#aiTestMsg");
   if(!key){ out.innerHTML = "<span class='err'>Cole a chave primeiro.</span>"; return; }
   const model = $("#aiModel").value || AI.models[prov][0];
   out.textContent = "Testando "+AI.name[prov]+" ("+model+")…"; $("#aiTest").disabled = true;
-  try{ await AI.call(prov, key, model, "Responda apenas com a palavra ok.", "ok?", true); out.innerHTML = "<b class='up'>Funcionou ✓</b> "+esc(AI.name[prov])+" respondeu.";
-  }catch(e){ out.innerHTML = "<span class='err'>Não funcionou: "+esc(prov === "deepseek" ? e.message+"." : e.status === 401 || e.status === 403 || /API key/i.test(e.message) ? "a chave parece errada." : e.status === 429 || e.status >= 500 ? "o serviço está ocupado agora, tente mais tarde." : e.message)+"</span>"; }
+  try{ await AI.call(prov, key, model, "Responda apenas com a palavra ok.", "ok?"); out.innerHTML = "<b class='up'>Funcionou ✓</b> "+esc(AI.name[prov])+" respondeu.";
+  }catch(e){ out.innerHTML = "<span class='err'>Não funcionou: "+esc(e.message)+".</span>"; }
   finally{ $("#aiTest").disabled = false; }
 });
 $("#aiMsg").addEventListener("click", e => { if(e.target.id === "aiRetry") genAI(S.lastTw); });
@@ -5885,7 +5880,7 @@ $("#aiBtn").addEventListener("click", openAI);
 $("#aiCancel").onclick = () => $("#aiDlg").close();
 $("#aiSave").onclick = () => {
   const prov = aiProvSel();
-  LS.set("ai", { prov, keys: { deepseek: $("#aiKeyDs").value.trim(), groq: $("#aiKeyGroq").value.trim() }, model: prov === "none" ? "" : $("#aiModel").value, fb: $("#aiFb").checked });
+  LS.set("ai", { prov, keys: { gemini: $("#aiKeyGem").value.trim(), groq: $("#aiKeyGroq").value.trim() }, model: prov === "none" ? "" : $("#aiModel").value, fb: $("#aiFb").checked });
   $("#aiDlg").close(); syncAIBtn();
 };
 /* ============================================================

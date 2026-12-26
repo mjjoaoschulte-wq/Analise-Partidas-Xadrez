@@ -3,7 +3,7 @@
    - Stockfish (unpkg): guarda na primeira vez e depois usa a cópia (não muda, versão fixa).
    - Chess.com, Lichess e IA: sempre direto na rede, nunca guardados. */
 /* ao publicar, subir o número aqui e em VERSAO no pwa.js (os dois iguais) */
-const VERSAO = "xadrez-v8";
+const VERSAO = "xadrez-v9";
 const ENGINE = "xadrez-engine-v1";
 const BASE = ["./", "./index.html", "./manifest.webmanifest", "./pwa.js", "./adversario.js", "./importar.js", "./aberturas.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
