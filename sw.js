@@ -2,13 +2,14 @@
    - Arquivos do próprio site: busca na rede primeiro (para receber atualizações) e usa a cópia guardada se estiver offline.
    - Stockfish (unpkg): guarda na primeira vez e depois usa a cópia (não muda, versão fixa).
    - Chess.com, Lichess e IA: sempre direto na rede, nunca guardados. */
-const VERSAO = "xadrez-v7";
+/* ao publicar, subir o número aqui e em VERSAO no pwa.js (os dois iguais) */
+const VERSAO = "xadrez-v8";
 const ENGINE = "xadrez-engine-v1";
 const BASE = ["./", "./index.html", "./manifest.webmanifest", "./pwa.js", "./adversario.js", "./importar.js", "./aberturas.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(BASE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", e => {
@@ -22,7 +23,8 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req).then(r => {
+    // "no-cache" confere com o servidor; sem isso o navegador repete a cópia dele por uns 10 minutos depois de publicar
+    e.respondWith(fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(r => {
       if (r.ok) { const cp = r.clone(); caches.open(VERSAO).then(c => c.put(req, cp)); }
       return r;
     }).catch(() => caches.match(req, { ignoreSearch: true })

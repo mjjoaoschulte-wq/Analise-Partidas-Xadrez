@@ -2,8 +2,42 @@
 (function () {
   "use strict";
   if ("serviceWorker" in navigator && window.isSecureContext) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {}));
   }
+
+  /* Versão nova: o app instalado costuma voltar da memória sem recarregar. Ao abrir e ao voltar para ele,
+     compara com a versão publicada e oferece atualizar (recarregar não mexe no que está salvo no aparelho). */
+  const VERSAO = "xadrez-v8";   // igual ao do sw.js
+  let visto = 0;
+  async function conferir() {
+    if (document.visibilityState !== "visible" || Date.now() - visto < 60000 || document.getElementById("novaVersao")) return;
+    visto = Date.now();
+    try {
+      const m = /const VERSAO = "([^"]+)"/.exec(await (await fetch("sw.js", { cache: "no-store" })).text());
+      if (m && m[1] !== VERSAO) avisar();
+    } catch (e) { visto = 0; /* sem internet: confere na próxima vez */ }
+  }
+  function avisar() {
+    const d = document.createElement("div");
+    d.id = "novaVersao"; d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:10px;max-width:480px;margin:auto;padding:10px 14px;border-radius:12px;background:#3a3733;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.5);font-size:15px";
+    d.innerHTML = '<span style="flex:1">Há uma versão nova do app.</span><button class="btn" type="button">Atualizar</button><button class="iconbtn" type="button" aria-label="Agora não">✕</button>';
+    const b = d.querySelectorAll("button");
+    b[0].onclick = () => location.reload();
+    b[1].onclick = () => d.remove();
+    document.body.appendChild(d);
+  }
+  if (window.isSecureContext) {
+    window.addEventListener("load", conferir);
+    document.addEventListener("visibilitychange", conferir);
+    window.addEventListener("pageshow", conferir);
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const d = document.getElementById("aiDlg"); if (!d) return;
+    const p = document.createElement("p");
+    p.className = "muted"; p.style.cssText = "margin:12px 0 0;font-size:12px"; p.textContent = "Versão do app: " + VERSAO.replace("xadrez-v", "");
+    d.appendChild(p);
+  });
   const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (standalone) { document.documentElement.classList.add("app-instalado"); return; }
   const ua = navigator.userAgent;
