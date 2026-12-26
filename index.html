@@ -4561,10 +4561,10 @@ async function genAI(tw){
     $("#aiMsg").textContent = "";
   }catch(e){
     if(!here()) return;
-    const busy = /demand|overload|unavailable|quota|rate|429|503|ocupad/i.test(e.message);
+    const busy = e.busy;
     const kept = S.textKind === "ai" ? "Mantive o texto anterior" : "Mantive o texto automático";
     $("#aiMsg").innerHTML = "<span class='err'>"+(busy
-      ? "Os serviços de IA estão sobrecarregados agora. "+kept+"; tente de novo em alguns minutos."
+      ? "A IA está ocupada agora ("+esc(e.message)+"). "+kept+"; tente de novo em alguns minutos."
       : "A IA não respondeu ("+esc(e.message)+"). "+kept+".")+"</span> "+
       "<button type='button' class='btn ghost' id='aiRetry' style='padding:4px 12px;margin-left:6px'>Tentar de novo</button>"+
       (!AI.cfg().keys.groq || !AI.cfg().keys.deepseek ? "<br><span class='muted'>Dica: cadastre também a chave do outro serviço em Configurar IA; o app troca sozinho quando um estiver ocupado.</span>" : "");
@@ -4605,7 +4605,7 @@ async function tweakComment(kind){
     all[k] = txt; LS.set("cmall:"+id, all);
     COACH.msg = "";
   }catch(e){
-    COACH.msg = /demand|overload|unavailable|quota|rate|429|503/i.test(e.message) ? "A IA gratuita está sobrecarregada agora; tente de novo em alguns minutos." : "A IA não respondeu ("+e.message+").";
+    COACH.msg = e.busy ? "A IA gratuita está sobrecarregada agora; tente de novo em alguns minutos." : "A IA não respondeu ("+e.message+").";
   }finally{ COACH.tw = ""; COACH.last = ""; renderCoach(); }
 }
 function undoTweak(where){
@@ -4769,7 +4769,7 @@ async function sendAsk(){
       const before = askList(id).filter(x => x.key === item.key && x.a).slice(-2).map(x => "Pergunta: "+x.q+"\nResposta: "+x.a).join("\n");
       const elo = m.color === "w" ? m.wElo : m.bElo;
       try{ item.a = (await AI.ask(guideSys(ASK_SYS), "O aluno jogou de "+colorName(m.color)+(elo ? " e tem rating "+elo : "")+". Avaliações do ponto de vista das brancas, em peões.\n"+r.facts+(before ? "\n\nCONVERSA ANTERIOR:\n"+before : "")+"\n\nPERGUNTA DO ALUNO: "+q, t => st("A IA está respondendo: "+t))).text.trim(); }
-      catch(e){ err = "A IA não respondeu agora ("+(/demand|overload|unavailable|quota|rate|429|503/i.test(e.message) ? "serviço gratuito ocupado" : e.message)+"). Ficaram os cálculos da Stockfish; pergunte de novo em alguns minutos."; }
+      catch(e){ err = "A IA não respondeu agora ("+(e.busy ? "serviço gratuito ocupado" : e.message)+"). Ficaram os cálculos da Stockfish; pergunte de novo em alguns minutos."; }
     }
     LS.set("ask:"+id, askList(id).concat(item).slice(-30));
     st(err); if(!err || !AI.ready()) $("#askTxt").value = "";
@@ -5258,24 +5258,37 @@ const AI = {
     return { prov, model: (known && c.model) || "", fb: c.fb !== false, keys: k };
   },
   ready(){ const c = this.cfg(); return c.prov !== "none" && !!(c.keys[c.prov] || (c.fb && (c.keys.deepseek || c.keys.groq))); },
+  /* o Vercel recusa chave errada ou conta sem cadastro completo numa resposta que o navegador não deixa ler
+     (sem CORS), e parece falha de rede; /credits deixa ler e separa os casos */
+  async vercelWhy(key){
+    const err = (msg, status) => Object.assign(new Error(msg), { status });
+    if(/\s|[^\x21-\x7e]/.test(key)) return err("isso não parece uma chave do Vercel; copie o código criado em AI Gateway › API Keys, que começa com vck_", 401);
+    let r; try{ r = await fetch("https://ai-gateway.vercel.sh/v1/credits", { headers: { "Authorization": "Bearer "+key } }); }catch(e){ return err("sem resposta do Vercel; confira a internet", 0); }
+    if(r.status === 401) return err("o Vercel não aceitou a chave; crie outra em AI Gateway › API Keys e cole de novo", 401);
+    if(!r.ok) return err("o Vercel não respondeu direito (HTTP "+r.status+")", r.status);
+    return err("a chave está certa, mas o Vercel recusou o pedido. O mais provável é que ele queira um meio de pagamento cadastrado para liberar o crédito grátis", 403);
+  },
   async call(prov, key, model, sys, user, quick){
     const body = { model, messages: [{ role: "system", content: sys }, { role: "user", content: user }] };
     // o DeepSeek pensa antes de responder; esforço baixo basta, porque os cálculos já vêm da Stockfish
     if(prov === "deepseek") Object.assign(body, { reasoning: quick ? { enabled: false } : { effort: "low" } });
     else body.temperature = 0.7;
-    // com chave errada, a resposta do Vercel vem sem permissão de CORS e o navegador só informa "falha de rede"
     const r = await fetch(this.url[prov], {
       method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer "+key }, body: JSON.stringify(body)
-    }).catch(e => { throw prov === "deepseek" ? new Error("o DeepSeek (Vercel) não respondeu; confira a chave e a internet") : e; });
+    }).catch(async e => { throw prov === "deepseek" ? await this.vercelWhy(key) : new Error("sem resposta; confira a internet"); });
     const j = await r.json().catch(() => ({}));
     if(r.ok){ const ch = (j.choices || [])[0]; return (ch && ch.message && ch.message.content) || ""; }
-    const e = new Error(r.status === 402 ? "o crédito do mês para o "+this.name[prov]+" acabou" : /customer_verification/i.test(JSON.stringify(j.error || "")) ? "o Vercel pede um meio de pagamento cadastrado para liberar o crédito grátis" : (j.error && j.error.message) || ("HTTP "+r.status)); e.status = r.status; throw e;
+    // o Groq diz no texto quanto falta para a cota liberar: "try again in 12.3s" ou "7m12s"
+    const t = /try again in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)(ms|s))?/i.exec((j.error && j.error.message) || "");
+    const wait = t ? Math.ceil((+t[1] || 0)*3600 + (+t[2] || 0)*60 + (+t[3] || 0)/(t[4] === "ms" ? 1000 : 1)) : +r.headers.get("retry-after") || 0;
+    const e = new Error(r.status === 402 ? "o crédito do mês para o "+this.name[prov]+" acabou" : r.status === 429 ? "limite de uso atingido"+(wait ? "; libera em "+(wait < 90 ? wait+" segundos" : Math.ceil(wait/60)+" minutos") : "; tente mais tarde")
+      : r.status === 413 ? "esta partida é longa demais para o plano grátis" : /customer_verification/i.test(JSON.stringify(j.error || "")) ? "o Vercel pede um meio de pagamento cadastrado para liberar o crédito grátis" : (j.error && j.error.message) || ("HTTP "+r.status)); e.status = r.status; e.wait = wait; throw e;
   },
   /* status: 429/500/502/503/504 = ocupado (tenta de novo); 404/400 de modelo = pula; 401/403 = chave ruim e 402 = sem crédito (troca de serviço) */
   async ask(sys, user, onStatus){
     const c = this.cfg(), order = c.prov === "groq" ? ["groq", "deepseek"] : ["deepseek", "groq"];
     if(!c.fb) order.length = 1;           // usuário escolheu usar só a IA principal
-    const errors = [];
+    const errors = [], why = {}; let allBusy = true;   // why = último motivo de cada serviço
     for(const prov of order){
       const key = c.keys[prov]; if(!key) continue;
       const list = (c.model && prov === c.prov ? [c.model] : []).concat(this.models[prov].filter(m => m !== c.model));
@@ -5290,15 +5303,21 @@ const AI = {
           }catch(e){
             const st = e.status || 0, busy = !st || st === 429 || st >= 500;
             errors.push(this.name[prov]+"/"+model+": "+e.message);
+            why[prov] = e.message; if(!(st === 429 || st >= 500)) allBusy = false;
             if(st === 401 || st === 402 || st === 403 || /API key/i.test(e.message)){ badKey = true; break; }
             if(!busy) break;                    // modelo não existe/aceito: próximo modelo
-            if(attempt === 0){ onStatus && onStatus(this.name[prov]+" está ocupado, esperando alguns segundos…"); await new Promise(r => setTimeout(r, 4000)); }
+            if(attempt === 0 && !(e.wait > 65)){   // cota por minuto: vale esperar; por dia: não
+              const w = Math.max(4, e.wait ? e.wait+1 : 0);
+              onStatus && onStatus(this.name[prov]+(st ? " está ocupado" : " não respondeu")+", esperando "+w+" segundos…");
+              await new Promise(r => setTimeout(r, w*1000));
+            } else if(e.wait > 65) break;
           }
         }
         if(badKey) break;
       }
     }
-    const e = new Error(errors.length ? errors[errors.length-1] : "nenhuma chave configurada"); e.all = errors; throw e;
+    const e = new Error(Object.keys(why).map(p => this.name[p]+": "+why[p]).join(". ") || "nenhuma chave configurada");
+    e.all = errors; e.busy = errors.length > 0 && allBusy; throw e;
   }
 };
 function aiProvSel(){ const r = document.querySelector("input[name=aiProvR]:checked"); return r ? r.value : "deepseek"; }
@@ -5336,7 +5355,7 @@ $("#aiTest").addEventListener("click", async () => {
   const model = $("#aiModel").value || AI.models[prov][0];
   out.textContent = "Testando "+AI.name[prov]+" ("+model+")…"; $("#aiTest").disabled = true;
   try{ await AI.call(prov, key, model, "Responda apenas com a palavra ok.", "ok?", true); out.innerHTML = "<b class='up'>Funcionou ✓</b> "+esc(AI.name[prov])+" respondeu.";
-  }catch(e){ out.innerHTML = "<span class='err'>Não funcionou: "+esc(e.status === 402 || /meio de pagamento/.test(e.message) ? e.message+"." : e.status === 401 || e.status === 403 || /API key/i.test(e.message) ? "a chave parece errada." : e.status === 429 || e.status >= 500 ? "o serviço está ocupado agora, tente mais tarde." : e.message)+"</span>"; }
+  }catch(e){ out.innerHTML = "<span class='err'>Não funcionou: "+esc(prov === "deepseek" ? e.message+"." : e.status === 401 || e.status === 403 || /API key/i.test(e.message) ? "a chave parece errada." : e.status === 429 || e.status >= 500 ? "o serviço está ocupado agora, tente mais tarde." : e.message)+"</span>"; }
   finally{ $("#aiTest").disabled = false; }
 });
 $("#aiMsg").addEventListener("click", e => { if(e.target.id === "aiRetry") genAI(S.lastTw); });
@@ -5628,7 +5647,7 @@ async function coachAIAll(){
       if(S.g && S.g.meta.id === id){ COACH.last = ""; renderCoach(); }
     }
   }catch(e){
-    fail = /demand|overload|unavailable|quota|rate|429|503/i.test(e.message) ? "A IA gratuita está sobrecarregada agora; tente de novo em alguns minutos. Enquanto isso, ficam os comentários automáticos." : "A IA não respondeu ("+e.message+"). Ficam os comentários automáticos.";
+    fail = e.busy ? "A IA gratuita está sobrecarregada agora; tente de novo em alguns minutos. Enquanto isso, ficam os comentários automáticos." : "A IA não respondeu ("+e.message+"). Ficam os comentários automáticos.";
   }finally{
     COACH.busy = null;
     if(S.g && S.g.meta.id === id){ renderCoach(); if(fail) msg(fail); }
