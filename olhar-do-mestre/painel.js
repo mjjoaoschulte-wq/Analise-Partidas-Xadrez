@@ -4,7 +4,7 @@ import { TEMAS, NIVEIS } from "./temas.js";
 import { linha, colunas } from "./graficos.js";
 import { tempo } from "./treino.js";
 
-const C1 = "#338ced", C2 = "#e76624";
+const C1 = "#c48f2e", C2 = "#4a8fd6";
 export const PERIODOS = [["7", "7 dias"], ["30", "30 dias"], ["90", "90 dias"], ["0", "Tudo"]];
 export const segmento = (nome, ops, v, rot) => "<fieldset class='seg'><legend class='sr'>" + rot + "</legend>" + ops.map(([k, t]) => "<label><input type='radio' name='" + nome + "' value='" + k + "'" + (k === v ? " checked" : "") + "><span>" + t + "</span></label>").join("") + "</fieldset>";
 export function intervalo(per, tents, jogos) {
@@ -72,6 +72,6 @@ export function desenhaPainel(tela, { j, taticas, tentativas, jogos, per, trocaP
 }
 function acervo(s, n) {
   if (!n) return "<p class='vazio'>Ainda não há táticas guardadas.</p>";
-  const P = [["Dominadas", s.dominada, "#1757ac"], ["Aprendendo", s.aprendendo, "#338ced"], ["Novas", s.nova, "#59636c"]];
+  const P = [["Dominadas", s.dominada, "#7a5a1c"], ["Aprendendo", s.aprendendo, "#c48f2e"], ["Novas", s.nova, "#6b5b4a"]];
   return "<div class='acv' role='img' aria-label='" + P.map(p => p[0] + ": " + p[1]).join(", ") + "'>" + P.filter(p => p[1]).map(p => "<i style='flex:" + p[1] + ";background:" + p[2] + "'>" + (p[1] / n > .14 ? p[1] : "") + "</i>").join("") + "</div><div class='leg'>" + P.map(p => "<span><i style='background:" + p[2] + "'></i>" + p[0] + (p[1] / n > .14 ? "" : " (" + p[1] + ")") + "</span>").join("") + "</div>";
 }

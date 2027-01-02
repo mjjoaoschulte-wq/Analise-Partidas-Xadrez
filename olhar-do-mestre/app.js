@@ -17,6 +17,7 @@ const q = (n, s, p) => n + " " + (n === 1 ? s : p);
 const E = { jog: pref.get("jogador", null), per: pref.get("per", "30"), f: {}, lim: 24, limJ: 20, redes: null };
 const jogador = () => D.jogadores.find(j => j.key === E.jog) || null;
 const meus = l => D[l].filter(x => x.jogador === E.jog);
+const CANAL = "<p class='canal'><a href='https://www.youtube.com/@oolhardomestre' target='_blank' rel='noopener'>Ver o canal O Olhar do Mestre no YouTube</a></p>";
 const ORIGEM = { perdida: "Chances perdidas", sofrida: "Permitidas ao adversário", achada: "Encontradas na partida" };
 const SITU = { nova: "Novas", aprendendo: "Aprendendo", dominada: "Dominadas" };
 
@@ -88,7 +89,7 @@ const Telas = {
     tela.innerHTML = "<h1>Treino de <span class='nick'></span></h1><p class='mut'>" + (feitas ? q(feitas, "tática feita", "táticas feitas") + " hoje. " : "") + (seq > 1 ? seq + " dias seguidos." : "As posições vêm das partidas deste jogador.") + "</p>" +
       "<section class='cx hoje'><div><h2>Treino de hoje</h2><p>" + (nr + nn ? [nr && q(nr, "revisão", "revisões"), nn && q(nn, "tática nova", "táticas novas")].filter(Boolean).join(" e ") + ", no nível de quem treina" + (fr.length ? " e com mais peso em " + fr.slice(0, 2).map(x => TEMAS[x.k].nome.toLowerCase()).join(" e ") : "") + "." : "Tudo em dia. As próximas revisões aparecem aqui no dia certo.") + "</p></div><button type='button' class='btn' id='tHoje'" + (nr + nn ? "" : " disabled") + ">Começar</button></section>" +
       (fr.length ? "<section class='cx'><h2>Temas para reforçar</h2><p class='mut'>Onde há mais falhas, somando treino e partidas.</p><div class='chips'>" + fr.slice(0, 5).map(x => "<button type='button' class='chip' data-tema='" + x.k + "'>" + TEMAS[x.k].nome + " <span class='mut'>" + Math.round(x.p * 100) + "%</span></button>").join("") + "</div></section>" : "") +
-      "<section class='cx'><h2>Montar um treino</h2>" + filtrosHTML() + "<div class='acoes'><button type='button' class='btn' id='tMeu'></button></div></section>";
+      "<section class='cx'><h2>Montar um treino</h2>" + filtrosHTML() + "<div class='acoes'><button type='button' class='btn' id='tMeu'></button></div></section>" + CANAL;
     nicks(j); const conta = () => { const n = filtra(E.f).length; $("#tMeu").textContent = n ? "Treinar " + (n > 20 ? "20 de " + n : n) : "Nenhuma tática"; $("#tMeu").disabled = !n; }; conta(); ligaFiltros(conta);
     $("#tHoje").onclick = () => treinar(lista(), "Treino de hoje"); $("#tMeu").onclick = () => treinar(emb(filtra(E.f)).sort((a, b) => !!a.tent - !!b.tent).slice(0, 20), "Meu treino");
     tela.querySelectorAll("[data-tema]").forEach(b => b.onclick = () => porTema(b.dataset.tema));
@@ -107,7 +108,7 @@ const Telas = {
   relatorios() { desenhaRelatorio(tela, { j: jogador(), taticas: meus("taticas"), tentativas: meus("tentativas"), jogos: meus("jogos"), per: E.per }, { trocaPer, baixar, avisa }); },
   partidas() {
     const j = jogador(), js = meus("jogos").sort((a, b) => b.t - a.t), b = pref.get("busca", { site: "cc", n: "30", rit: "" }), pend = Fila.pend().length;
-    tela.innerHTML = (j ? "<h1>Partidas</h1>" : "<h1>Treine as táticas que apareceram nas partidas</h1><p>Digite o nick de qualquer jogador. O app baixa as partidas públicas, encontra as táticas que apareceram nelas e monta o treino.</p>") +
+    tela.innerHTML = (j ? "<h1>Partidas</h1>" : "<img class='capa' src='arte/capa.jpg' width='1200' height='631' alt='O Olhar do Mestre. Pense como um Grande Mestre.'><h1>Treine as táticas que apareceram nas partidas</h1><p>Digite o nick de qualquer jogador. O app baixa as partidas públicas, encontra as táticas que apareceram nelas e monta o treino.</p>") +
       "<form class='cx' id='fB'><h2>Buscar partidas</h2><div style='margin-top:10px'>" + segmento("site", [["cc", "Chess.com"], ["li", "Lichess"]], b.site, "Site") + "</div><div class='form'><label class='tudo meio'><span class='rt'>Nick do jogador</span><input type='text' id='bN' autocomplete='off' autocapitalize='off' autocorrect='off' spellcheck='false' enterkeyhint='search' placeholder='Ex.: JoaoFFS' maxlength='40'></label>" +
       "<label><span class='rt'>Quantas</span><select id='bQ'>" + [10, 30, 50, 100, 200].map(n => "<option" + (String(n) === String(b.n) ? " selected" : "") + ">" + n + "</option>").join("") + "</select></label><label><span class='rt'>Ritmo</span><select id='bR'>" + opc([["bullet", "Bullet"], ["blitz", "Blitz"], ["rapida", "Rápida"], ["classica", "Clássica (Lichess)"], ["diaria", "Diária"]], b.rit, "Todos") + "</select></label></div>" +
       "<div class='acoes'><button class='btn' id='bB'>Buscar e analisar</button></div><p id='bM' class='mut' role='status' style='margin:10px 0 0'>Partidas que já estão no app não são baixadas de novo.</p></form>" +
