@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#170f0b">
+<title>O Olhar do Mestre</title>
+<meta name="description" content="Táticas tiradas das partidas de qualquer jogador do Chess.com ou do Lichess, com painel de evolução e relatórios.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Olhar do Mestre">
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header id="topo">
+  <div class="marca"><img src="icons/marca.png" alt="" width="34" height="34"><span>O Olhar do Mestre</span></div>
+  <nav id="nav" aria-label="Seções">
+    <a href="#treinar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10h-2.2A7.8 7.8 0 1 1 12 4.2V2zm0 4.5A5.5 5.5 0 1 0 17.5 12h-2.2A3.3 3.3 0 1 1 12 8.7V6.5zM21 1l-8.8 8.8 2 2L23 3z"/></svg>Treinar</a>
+    <a href="#taticas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8zm2 2v4h4v-4z"/></svg>Táticas</a>
+    <a href="#evolucao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2v16h16v2H3zm4.4 12.2L6 13.8l5-5 3 3L20.6 5 22 6.4l-8 8.2-3-3z"/></svg>Evolução</a>
+    <a href="#relatorios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l5 5v15H5zm2 2v16h11V8h-4V4zm2 7h7v2H9zm0 4h7v2H9z"/></svg>Relatórios</a>
+    <a href="#partidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l5 5-1.4 1.4-5-5A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>Partidas</a>
+  </nav>
+  <label class="jog" id="jogBox" hidden><span class="sr">Jogador</span><select id="jogSel"></select></label>
+</header>
+<div id="faixa" role="status" hidden><span id="faixaTxt"></span><button type="button" id="faixaBtn" class="bt2"></button></div>
+<main id="tela" tabindex="-1"></main>
+
+<section id="sessao" hidden aria-label="Treino">
+  <div class="sTopo"><button type="button" class="bt2" id="sSair" aria-label="Sair do treino">✕</button><div class="sInf"><b id="sTit"></b><span id="sCont"></span></div><span id="sRel" class="rel" aria-label="Tempo"></span></div>
+  <div class="barra"><i id="sBarra"></i></div>
+  <div id="sJogo">
+    <div id="tab"></div>
+    <div class="sLado">
+      <div class="nivel" id="sNiv"></div>
+      <div id="sMsg" class="msg" role="status" aria-live="polite"></div>
+      <div id="sBot" class="botoes"><button type="button" class="bt2" id="sDica">Dica</button><button type="button" class="bt2" id="sVer">Ver solução</button></div>
+      <button type="button" class="btn" id="sProx" hidden>Próxima</button>
+      <div id="sRes"></div>
+    </div>
+  </div>
+  <div id="sFim" hidden></div>
+</section>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<div id="fala" class="sr" aria-live="polite"></div>
+<noscript>Este app precisa do JavaScript ligado.</noscript>
+</body>
+</html>
