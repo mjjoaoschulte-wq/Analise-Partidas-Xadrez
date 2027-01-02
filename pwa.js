@@ -7,7 +7,7 @@
 
   /* Versão nova: o app instalado costuma voltar da memória sem recarregar. Ao abrir e ao voltar para ele,
      compara com a versão publicada e oferece atualizar (recarregar não mexe no que está salvo no aparelho). */
-  const VERSAO = "xadrez-v9";   // igual ao do sw.js
+  const VERSAO = "xadrez-v10";   // igual ao do sw.js
   let visto = 0;
   async function conferir() {
     if (document.visibilityState !== "visible" || Date.now() - visto < 60000 || document.getElementById("novaVersao")) return;

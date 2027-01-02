@@ -118,6 +118,10 @@ b.down{color:#fa7a6a} b.up{color:#a6d27a}
 .trhint{background:rgba(255,211,77,.75);animation:trp 1s ease-in-out infinite alternate}
 @keyframes trp{from{opacity:.4}to{opacity:1}}
 #trMsg{min-height:44px;margin:8px 0;font-size:14px;line-height:1.45}
+.trline{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+.trline button{font:inherit;color:#e6efff;background:#2c3a4d;border:1px solid #4d6a92;border-radius:6px;cursor:pointer;padding:5px 9px;min-height:38px}
+.trline button.cur{background:#4d6a92;border-color:#9cc3f5;font-weight:700}
+.trline button:disabled{opacity:.4;cursor:default}
 #trDlg .trbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 #trCount{font-size:13px}
 /* ---------- escolha da IA ---------- */
@@ -6009,6 +6013,39 @@ function drawTrain(arrow, lm){
     "<svg class='arr' viewBox='0 0 8 8' aria-hidden='true'>"+(arrow ? arrowPath(arrow, TRAIN.flip) : "")+"</svg></div>";
   $("#trBoard").setAttribute("aria-label", "Posição do exercício. "+(TRAIN.flip ? "Pretas" : "Brancas")+" jogam.");
 }
+/* linha da resposta: cada lance vira um botão que mostra a posição no tabuleiro.
+   A linha é guardada só como texto (ex.: "42.Db8+ Rd7"), então os lances são refeitos a partir da posição. */
+function parseTrainLine(t){
+  const c = new Chess(t.fen), L = { fens: [t.fen], ucis: [], sans: [], labels: [] };
+  for(const tok of String(t.line || "").trim().split(/\s+/)){
+    const txt = tok.replace(/^\d+\.+/, ""); if(!txt) continue;
+    const m = c.moves({ verbose: true }).find(x => pt(x.san) === txt); if(!m) break;
+    c.move(m.san);
+    L.fens.push(c.fen()); L.ucis.push(m.from+m.to+(m.promotion || "")); L.sans.push(m.san); L.labels.push(tok);
+  }
+  return L;
+}
+function trainLineHTML(t){
+  const L = TRAIN.line = parseTrainLine(t); TRAIN.li = null;
+  if(!L.sans.length) return t.line ? "<div class='muted'>Linha: "+esc(t.line)+"</div>" : "";
+  return "<div class='muted' style='margin-top:4px'>Toque nos lances para ver a sequência no tabuleiro:</div>"+
+    "<div class='trline' role='group' aria-label='Linha da Stockfish'><button type='button' data-d='-1' aria-label='Lance anterior'>‹</button>"+
+    L.labels.map((l, i) => "<button type='button' data-i='"+(i+1)+"' aria-label='"+esc(sayMove(L.sans[i]))+"'>"+esc(l)+"</button>").join("")+
+    "<button type='button' data-d='1' aria-label='Próximo lance'>›</button></div>";
+}
+function showTrainLine(i){   // 0 = posição do exercício, 1 = depois do 1º lance da linha…
+  const L = TRAIN.line; if(!TRAIN.cur || !TRAIN.solved || !L || i < 0 || i > L.sans.length) return;
+  TRAIN.li = i; TRAIN.fen = L.fens[i]; TRAIN.hint = false;
+  const u = i ? L.ucis[i-1] : null;
+  drawTrain(null, u ? [u.slice(0, 2), u.slice(2, 4)] : null);
+  const say = i ? sayMove(L.sans[i-1]) : "Posição do exercício";
+  $("#trBoard").setAttribute("aria-label", "Linha da Stockfish: "+say);
+  document.querySelectorAll("#trMsg .trline button").forEach(b => {
+    if(b.dataset.i){ const on = +b.dataset.i === i; b.classList.toggle("cur", on); b.setAttribute("aria-current", on); }
+    else b.disabled = b.dataset.d === "1" ? i === L.sans.length : i === 0;
+  });
+}
+function stepTrainLine(d){ showTrainLine(TRAIN.li == null ? (d > 0 ? 1 : 0) : TRAIN.li + d); }
 function trSquare(e){
   const r = $("#trBoard .board").getBoundingClientRect();
   const x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8);
@@ -6049,7 +6086,8 @@ async function trTap(e){
     if(!TRAIN.first) TRAIN.q.push(t);    // repete no fim da fila até acertar de primeira
     LS.set("train", TRAIN.list);
     $("#trMsg").innerHTML = "<b class='up'>"+(also ? "Também serve!" : "Certo!")+"</b> "+(also ? "O lance da Stockfish era <b>"+esc(pt(t.bestSan))+"</b>. " : "")+
-      (t.line ? "<span class='muted'>Linha: "+esc(t.line)+"</span>" : "")+(TRAIN.first ? "" : "<br><span class='muted'>Como precisou de ajuda, essa posição volta mais tarde.</span>");
+      trainLineHTML(t)+(TRAIN.first ? "" : "<div class='muted' style='margin-top:6px'>Como precisou de ajuda, essa posição volta mais tarde.</div>");
+    if(uci === t.best && TRAIN.line.sans.length) showTrainLine(1);
     $("#trNext").hidden = false; $("#trHint").hidden = $("#trShow").hidden = true;
     $("#trNext").focus();
   } else {
@@ -6064,13 +6102,21 @@ $("#trShow").onclick = () => {
   const t = TRAIN.cur; if(!t) return;
   TRAIN.first = false; TRAIN.solved = true; TRAIN.fen = null; t.miss = (t.miss || 0) + 1; LS.set("train", TRAIN.list);
   TRAIN.q.push(t); drawTrain(t.best);
-  $("#trMsg").innerHTML = "O melhor era <b>"+esc(pt(t.bestSan))+"</b>. "+(t.line ? "<span class='muted'>Linha: "+esc(t.line)+"</span>" : "")+"<br><span class='muted'>Essa posição volta mais tarde.</span>";
+  $("#trMsg").innerHTML = "O melhor era <b>"+esc(pt(t.bestSan))+"</b>. "+trainLineHTML(t)+"<div class='muted' style='margin-top:6px'>Essa posição volta mais tarde.</div>";
   $("#trNext").hidden = false; $("#trHint").hidden = $("#trShow").hidden = true;
 };
 $("#trNext").onclick = () => { TRAIN.fen = null; nextPuzzle(); };
 $("#trScope").onchange = startTrain;
 $("#trClose").onclick = () => $("#trDlg").close();
-$("#trMsg").addEventListener("click", e => { if(e.target.id === "trAgain") startTrain(); });
+$("#trMsg").addEventListener("click", e => {
+  if(e.target.id === "trAgain") return startTrain();
+  const b = e.target.closest(".trline button"); if(!b) return;
+  if(b.dataset.i) showTrainLine(+b.dataset.i); else stepTrainLine(+b.dataset.d);
+});
+$("#trDlg").addEventListener("keydown", e => {
+  if(!TRAIN.solved || e.target.tagName === "SELECT" || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+  e.preventDefault(); stepTrainLine(e.key === "ArrowRight" ? 1 : -1);
+});
 $("#trBtn").addEventListener("click", openTrain);
 $("#bKey").addEventListener("click", nextKey);
 $("#keyM").addEventListener("click", mvClick);
