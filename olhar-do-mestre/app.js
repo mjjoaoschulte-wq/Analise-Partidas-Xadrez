@@ -1,4 +1,4 @@
-/* Táticas da Partida: telas, busca de partidas e fila de análise. */
+/* O Olhar do Mestre: telas, busca de partidas e fila de análise. */
 import { D, carregar, salvar, apagarJogador, exportar, importar, pref, aviso } from "./dados.js";
 import { buscarPartidas, SITE } from "./fontes.js";
 import { Motor } from "./motor.js";
@@ -117,7 +117,7 @@ const Telas = {
     nicks(j); $("#bN").value = j && !E.novo ? j.nome : ""; if (j && !E.novo) tela.querySelector("input[name=site][value=" + j.site + "]").checked = true;
     if (E.novo) { E.novo = false; $("#bN").focus(); }
     $("#fB").onsubmit = e => { e.preventDefault(); buscar(); }; if ($("#bC")) $("#bC").onclick = () => Fila.roda(); if ($("#jM")) $("#jM").onclick = () => { E.limJ += 40; Telas.partidas(); };
-    if ($("#cS")) $("#cS").onclick = () => baixar("minhas-taticas-" + new Date().toISOString().slice(0, 10) + ".json", exportar(), "application/json");
+    if ($("#cS")) $("#cS").onclick = () => baixar("olhar-do-mestre-" + new Date().toISOString().slice(0, 10) + ".json", exportar(), "application/json");
     $("#cA").onclick = () => $("#cF").click(); $("#cF").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const n = await importar(await f.text()); if (!jogador() && D.jogadores[0]) escolhe(D.jogadores[0].key); rota(); avisa(q(n, "tática entrou ou foi atualizada", "táticas entraram ou foram atualizadas") + ".", "Cópia aberta"); } catch (x) { avisa(x.message); } };
     if ($("#cX")) $("#cX").onclick = async () => { if (await pergunta("Apagar " + j.nome + "?", "Somem as partidas, as táticas e toda a evolução deste jogador neste aparelho. Não dá para desfazer.", "Apagar")) { await apagarJogador(j.key); escolhe((D.jogadores[0] || {}).key || null); rota(); } };
   }

@@ -1,4 +1,4 @@
-/* Service worker só deste app (escopo /taticas/). Não mexe nas cópias do Analisador:
+/* Service worker só deste app (escopo /olhar-do-mestre/). Não mexe nas cópias do Analisador:
    apaga apenas caches que começam com "taticas-". Ao publicar, subir o número da VERSAO. */
 const VERSAO = "taticas-v1", MOTOR = "taticas-motor-v1";
 const BASE = ["./", "./index.html", "./estilo.css", "./app.js", "./dados.js", "./estat.js", "./fontes.js", "./garimpo.js", "./graficos.js", "./motor.js", "./painel.js", "./pecas.js",
